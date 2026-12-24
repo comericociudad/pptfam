@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Tamizaje Neonatal</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --primary: #db2777;
+      --primary-dark: #be185d;
+      --primary-light: #f472b6;
+      --primary-soft: #fdf2f8;
+      --pink-blush: #fce7f3;
+      --pink-border: #f9a8d4;
+      --accent: #ec4899;
+      --gmaps-blue: #1a73e8;
+      --warm: #f59e0b;
+      --bg: #fff5f9;
+      --card: #ffffff;
+      --text: #271b24;
+      --muted: #7a5c6e;
+      --border: #f3c6dc;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --whatsapp: #16a34a;
+      --whatsapp-dark: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, rgba(244, 114, 182, 0.22), transparent 38%),
+        radial-gradient(circle at top right, rgba(251, 207, 232, 0.45), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    @media (min-width: 1024px) {
+      body {
+        padding: 18px 24px;
+      }
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: 0 10px 32px rgba(190, 24, 93, 0.08);
+      overflow: hidden;
+      border: 1px solid var(--pink-border);
+    }
+
+    /* Encabezado rosadito bebé con planta de pie de bebé */
+    header.top-header {
+      background: linear-gradient(120deg, #f472b6 0%, #ec4899 55%, #db2777 100%);
+      color: #fff;
+      padding: 20px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(131, 24, 67, 0.18);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: clamp(0.84rem, 1.3vw, 0.96rem);
+      opacity: 0.96;
+    }
+
+    /* Navegación de pestañas */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 24px;
+      background: var(--primary-soft);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #6b3a54;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      background: var(--pink-blush);
+      color: var(--primary-dark);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(219, 39, 119, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 24px 26px 30px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @media (max-width: 640px) {
+      .tab-panel,
+      form {
+        padding: 16px;
+      }
+      header.top-header {
+        padding: 16px;
+      }
+      .nav-tabs {
+        padding: 10px 12px;
+      }
+    }
+
+    /* Banner de modo edición */
+    .edit-mode-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-weight: 600;
+    }
+
+    .edit-mode-banner.show {
+      display: flex;
+    }
+
+    /* Alerta cuando el DNI ya existe en tamizados */
+    .existing-alert {
+      display: none;
+      margin-top: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #fff7ed;
+      border: 1.5px solid #fb923c;
+      color: #7c2d12;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .existing-alert.show {
+      display: block;
+    }
+
+    .existing-alert-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-edit-record {
+      background: #ea580c;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-edit-record:hover {
+      background: #c2410c;
+    }
+
+    .btn-delete-record {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-delete-record:hover {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--primary);
+      border-bottom: 2px solid var(--pink-blush);
+      padding-bottom: 7px;
+      margin: 24px 0 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    @media (min-width: 1100px) {
+      .grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .col-span-2 {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 720px) {
+      .col-span-2 {
+        grid-column: span 1;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #4a253a;
+    }
+
+    label .req {
+      color: var(--danger);
+    }
+
+    input, select, textarea {
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.93rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.16);
+    }
+
+    input[readonly] {
+      background: var(--primary-soft);
+      font-weight: 700;
+      color: #4a1530;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .lookup-msg {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-top: 5px;
+      min-height: 18px;
+    }
+
+    .error-msg {
+      font-size: 0.78rem;
+      color: var(--danger);
+      margin-top: 4px;
+      display: none;
+      font-weight: 600;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .input-group input {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .btn-secondary {
+      background: var(--pink-blush);
+      border: 1px solid var(--pink-border);
+      border-radius: 9px;
+      padding: 0 13px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #5b1d3d;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-secondary:hover {
+      background: #fbcfe8;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      transition: background 0.18s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-whatsapp {
+      background: var(--whatsapp);
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+
+    .btn-whatsapp:hover {
+      background: var(--whatsapp-dark);
+    }
+
+    .btn-call {
+      background: var(--primary-dark);
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+
+    .btn-call:hover {
+      background: #9d174d;
+    }
+
+    .btn-gmaps {
+      background: var(--gmaps-blue);
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+
+    .btn-gmaps:hover {
+      background: #1557b0;
+    }
+
+    .actions {
+      margin-top: 26px;
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    button[type="submit"] {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(219, 39, 119, 0.24);
+    }
+
+    button[type="submit"]:hover {
+      background: var(--primary-dark);
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button[type="reset"] {
+      background: var(--pink-blush);
+      color: #5b1d3d;
+      border: 1px solid var(--pink-border);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #statusBox {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    #statusBox.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    #statusBox.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    /* Tarjeta de aviso WhatsApp */
+    .whatsapp-prompt {
+      display: none;
+      margin-top: 14px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1.5px solid #4ade80;
+      color: #14532d;
+    }
+
+    .whatsapp-prompt.show {
+      display: block;
+    }
+
+    .whatsapp-prompt-header {
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .whatsapp-preview {
+      background: #ffffff;
+      border: 1px solid #bbf7d0;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: #1e293b;
+      white-space: pre-line;
+      margin: 10px 0 12px;
+    }
+
+    .whatsapp-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Overlay central "Espere Tamizadora" con planta de pie de bebé */
+    .consult-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 16, 40, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 9998;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .consult-overlay.open {
+      display: flex;
+    }
+
+    .consult-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+      border: 2px solid #f472b6;
+      border-radius: 24px;
+      padding: 28px 34px;
+      box-shadow: 0 24px 60px rgba(190, 24, 93, 0.28);
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+      animation: modalPop 0.18s ease-out;
+    }
+
+    .footprint-pulse {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fbcfe8 0%, #f472b6 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.26);
+      animation: latidoPiecito 1.15s ease-in-out infinite;
+    }
+
+    @keyframes latidoPiecito {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+
+    .consult-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: #be185d;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+
+    /* Modal cariñoso con talón de piecito para alertas y felicitación */
+    .baby-alert-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 16, 40, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .baby-alert-backdrop.open {
+      display: flex;
+    }
+
+    .baby-alert-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+      border: 2px solid #f472b6;
+      border-radius: 24px;
+      padding: 26px 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 56px rgba(190, 24, 93, 0.3);
+      animation: modalPop 0.18s ease-out;
+    }
+
+    .heel-badge {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 14px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #fce7f3 0%, #f9a8d4 100%);
+      border: 1.5px solid #f472b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(219, 39, 119, 0.2);
+    }
+
+    .baby-alert-heading {
+      margin: 0 0 8px;
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: #be185d;
+    }
+
+    .baby-alert-message {
+      margin: 0 0 20px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #4a253a;
+      line-height: 1.48;
+    }
+
+    .btn-baby-ok {
+      background: linear-gradient(120deg, #ec4899 0%, #db2777 100%);
+      color: #fff;
+      border: none;
+      padding: 10px 26px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(219, 39, 119, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-baby-ok:hover {
+      background: linear-gradient(120deg, #db2777 0%, #be185d 100%);
+      transform: translateY(-1px);
+    }
+
+    /* Modal elegante estilo selector para Sector y Sectorista */
+    .picker-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(39, 16, 30, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .picker-modal-backdrop.open {
+      display: flex;
+    }
+
+    .picker-modal-card {
+      width: 100%;
+      max-width: 620px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 22px 50px rgba(131, 24, 67, 0.28);
+      overflow: hidden;
+      animation: modalPop 0.16s ease-out;
+    }
+
+    @keyframes modalPop {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .picker-modal-header {
+      background: linear-gradient(90deg, #be185d 0%, #db2777 100%);
+      color: #fff;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .picker-modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .picker-modal-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .picker-modal-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .picker-modal-body {
+      padding: 16px 20px 10px;
+    }
+
+    .picker-search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .picker-search-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.14);
+    }
+
+    .picker-list {
+      max-height: 310px;
+      overflow-y: auto;
+      border-top: 1px solid var(--pink-blush);
+    }
+
+    .picker-row-item {
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--pink-blush);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #271b24;
+      transition: background 0.14s ease;
+    }
+
+    .picker-row-item:hover,
+    .picker-row-item.active {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .picker-chevron {
+      color: var(--muted);
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .picker-empty-box {
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .picker-modal-footer {
+      padding: 12px 20px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-cancel-modal {
+      background: var(--pink-blush);
+      color: #5b1d3d;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+    }
+
+    .btn-cancel-modal:hover {
+      background: #fbcfe8;
+    }
+
+    /* Secciones secundarias: Exportar, Mapa y Estadísticas */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      background: var(--primary-soft);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      align-items: end;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    table.data-table th {
+      background: var(--primary);
+      color: #fff;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--pink-blush);
+      white-space: nowrap;
+    }
+
+    table.data-table tr:hover td {
+      background: var(--primary-soft);
+    }
+
+    .geo-alert-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ff0000;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 6px rgba(255, 0, 0, 0.28);
+    }
+
+    .geo-ok-text {
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Alerta de registros sin georeferencia */
+    .no-geo-alert {
+      display: none;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1.5px solid #f87171;
+      color: #7f1d1d;
+      font-size: 0.88rem;
+    }
+
+    .no-geo-alert.show {
+      display: block;
+    }
+
+    .no-geo-list {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .no-geo-chip {
+      background: #ffffff;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Contenedor de Mapa Interactivo de Alto Acercamiento */
+    .gmap-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .gmap-controls-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gmap-layer-switch {
+      display: inline-flex;
+      background: #fff;
+      border: 1.5px solid var(--pink-border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(190, 24, 93, 0.08);
+    }
+
+    .gmap-layer-btn {
+      border: none;
+      background: #fff;
+      color: #4a253a;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .gmap-layer-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    #mapaTamizados {
+      width: 100%;
+      height: 540px;
+      border-radius: 14px;
+      border: 1.5px solid var(--pink-border);
+      box-shadow: 0 8px 24px rgba(190, 24, 93, 0.08);
+      z-index: 1;
+    }
+
+    .gmap-popup {
+      min-width: 235px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+    .gmap-popup-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .gmap-popup-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .gmap-popup-actions a {
+      color: #fff !important;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .stats-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(135deg, var(--primary-soft), #ffffff);
+      border: 1px solid var(--pink-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #271b24;
+      margin-top: 4px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-box h3 {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      color: var(--primary-dark);
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--pink-blush);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ec4899, #be185d);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="top-header">
+    <div class="brand-box">
+      <div class="logo-badge" aria-hidden="true">
+        <!-- Planta del pie de bebé -->
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+          <ellipse cx="14.5" cy="12" rx="3.2" ry="4.4" transform="rotate(-14 14.5 12)" fill="#ffffff"/>
+          <ellipse cx="21" cy="9.5" rx="2.8" ry="3.8" transform="rotate(-5 21 9.5)" fill="#ffffff"/>
+          <ellipse cx="26.8" cy="10.2" rx="2.5" ry="3.4" transform="rotate(6 26.8 10.2)" fill="#ffffff"/>
+          <ellipse cx="31.8" cy="12.5" rx="2.2" ry="3" transform="rotate(15 31.8 12.5)" fill="#ffffff"/>
+          <ellipse cx="35.6" cy="15.8" rx="1.9" ry="2.6" transform="rotate(24 35.6 15.8)" fill="#ffffff"/>
+          <path d="M15.2 18.8C13.2 21.8 13.4 26.2 15.6 29.8C17.4 32.8 17.5 36.2 18.8 38.6C20.2 41.2 23.6 42.1 26.5 40.8C29.4 39.5 30.8 36.4 31.4 33.1C32.1 29.1 35.2 25.6 35.4 21.4C35.6 18.1 32.8 16.3 29.6 16.5C26.4 16.7 23.8 17.8 21.2 17.2C18.6 16.6 16.5 16.8 15.2 18.8Z" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Tamizaje Neonatal • Cuidado Infantil</h1>
+        <p>Registro oportuno, seguimiento por sector, georeferenciación y notificación a mamás</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="panel-registro" onclick="cambiarPestana('panel-registro')">
+      📝 Registro de Tamizaje
+    </button>
+    <button type="button" class="tab-btn" data-tab="panel-exportar" onclick="cambiarPestana('panel-exportar')">
+      📊 Buscar y Exportar Excel
+    </button>
+    <button type="button" class="tab-btn" data-tab="panel-mapa" onclick="cambiarPestana('panel-mapa')">
+      🗺️ Mapa de Ubicación
+    </button>
+    <button type="button" class="tab-btn" data-tab="panel-estadisticas" onclick="cambiarPestana('panel-estadisticas')">
+      📈 Estadísticas
+    </button>
+  </nav>
+
+  <!-- PESTAÑA 1: FORMULARIO PRINCIPAL -->
+  <section id="panel-registro" class="tab-panel active">
+    <div id="editModeBanner" class="edit-mode-banner">
+      <span id="editModeText">✏️ Modo edición activado: estás actualizando un registro existente de tamizados.</span>
+      <button type="button" class="btn-secondary" onclick="cancelarModoEdicion()">Cancelar edición</button>
+    </div>
+
+    <form id="tamizajeForm" novalidate>
+      <input type="hidden" id="padron_row" value="" />
+      <input type="hidden" id="edit_mode" value="false" />
+      <input type="hidden" id="edit_row" value="" />
+      <input type="hidden" id="edit_target_dni" value="" />
+
+      <!-- SECCIÓN 1: IDENTIFICACIÓN -->
+      <div class="section-title">1. Datos de Identificación y Filiación</div>
+      <div class="grid">
+        <div class="field col-span-2">
+          <label for="dni">DNI <span class="req">*</span></label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="dni"
+              name="dni"
+              maxlength="8"
+              minlength="8"
+              pattern="[0-9]{8}"
+              inputmode="numeric"
+              required
+              placeholder="Ej. 04123456 (8 números)"
+            />
+            <button type="button" class="btn-secondary" id="btnBuscarDni" onclick="buscarDatosPorDni()">🔍 Buscar</button>
+          </div>
+          <span class="hint">Solo números, 8 dígitos exactos (ej. 04123456)</span>
+          <span class="lookup-msg" id="msgLookup"></span>
+
+          <div id="existingAlertBox" class="existing-alert">
+            <div class="existing-alert-top">
+              <strong id="existingAlertTitle">⚠️ Este niño ya existe en la lista de niños tamizados.</strong>
+              <button type="button" class="btn-edit-record" id="btnActivarEdicion">✏️ Editar registro</button>
+            </div>
+            <div id="existingAlertDetail" style="margin-top: 6px;"></div>
+          </div>
+        </div>
+
+        <div class="field col-span-2">
+          <label for="apellidos_nombres">APELLIDOS Y NOMBRES <span class="req">*</span></label>
+          <input type="text" id="apellidos_nombres" name="apellidos_nombres" required placeholder="APELLIDO PATERNO MATERNO, NOMBRES" />
+        </div>
+
+        <div class="field">
+          <label for="fn">FECHA DE NACIMIENTO (FN) <span class="req">*</span></label>
+          <input type="date" id="fn" name="fn" required />
+        </div>
+
+        <div class="field">
+          <label for="sexo">SEXO <span class="req">*</span></label>
+          <select id="sexo" name="sexo" required>
+            <option value="">Seleccionar...</option>
+            <option value="MASCULINO">MASCULINO</option>
+            <option value="FEMENINO">FEMENINO</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="historia_clinica">HISTORIA CLÍNICA <span class="req">*</span></label>
+          <input type="text" id="historia_clinica" name="historia_clinica" required />
+        </div>
+
+        <div class="field">
+          <label for="ficha_familiar">FICHA FAMILIAR</label>
+          <input
+            type="text"
+            id="ficha_familiar"
+            name="ficha_familiar"
+            maxlength="20"
+            inputmode="numeric"
+            placeholder="Ej. 0712501"
+          />
+          <span class="hint">Conserva ceros al inicio (ej. 0712501)</span>
+        </div>
+
+        <div class="field">
+          <label for="estado_civil">ESTADO CIVIL (Madre)</label>
+          <select id="estado_civil" name="estado_civil">
+            <option value="Soltero/a" selected>Soltero/a</option>
+            <option value="Conviviente">Conviviente</option>
+            <option value="Casado/a">Casado/a</option>
+            <option value="Viudo/a">Viudo/a</option>
+            <option value="Divorciado/a">Divorciado/a</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: UBICACIÓN Y CONTACTO -->
+      <div class="section-title">2. Ubicación, Contacto y Seguimiento</div>
+      <div class="grid">
+        <div class="field">
+          <label for="telefono">TELÉFONO 1 (Mamá) <span class="req">*</span></label>
+          <div class="input-group">
+            <input
+              type="tel"
+              id="telefono"
+              name="telefono"
+              maxlength="9"
+              minlength="9"
+              pattern="[0-9]{9}"
+              inputmode="numeric"
+              required
+              placeholder="9 dígitos (ej. 962646888)"
+            />
+            <button type="button" class="btn-whatsapp" onclick="abrirWhatsappDesdeFormulario()" title="Escribir a la mamá por WhatsApp">
+              💬 WhatsApp
+            </button>
+          </div>
+          <span class="hint">Solo números, 9 dígitos exactos</span>
+        </div>
+
+        <div class="field">
+          <label for="telefono_2">TELÉFONO-2</label>
+          <input
+            type="tel"
+            id="telefono_2"
+            name="telefono_2"
+            maxlength="9"
+            pattern="[0-9]{9}"
+            inputmode="numeric"
+            placeholder="9 dígitos (opcional)"
+          />
+          <span class="hint">Solo números, 9 dígitos exactos</span>
+        </div>
+
+        <div class="field col-span-2" id="sectorPicker">
+          <label for="sector">SECTOR <span class="req">*</span></label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="sector"
+              name="sector"
+              autocomplete="off"
+              required
+              placeholder="Haz clic para elegir o buscar sector..."
+            />
+            <button type="button" class="btn-secondary" id="btnCargarSectores" onclick="abrirModalSelector('sector', true)">
+              🔎 Buscar sector
+            </button>
+          </div>
+          <span class="hint" id="msgSector">Listado de sectores disponible</span>
+        </div>
+
+        <div class="field">
+          <label for="mz">MZ / LOTE</label>
+          <input type="text" id="mz" name="mz" />
+        </div>
+
+        <div class="field col-span-2">
+          <label for="referencia_direccion">REFERENCIA DE DIRECCIÓN <span class="req">*</span></label>
+          <input type="text" id="referencia_direccion" name="referencia_direccion" required placeholder="Ej. Frente al parque, casa de material noble..." />
+        </div>
+
+        <div class="field">
+          <label for="georeferencia">GEOREFERENCIA (Lat, Lng)</label>
+          <div class="input-group">
+            <input type="text" id="georeferencia" name="georeferencia" placeholder="-9.295, -76.001" />
+            <button type="button" class="btn-secondary" onclick="obtenerGPS()">📍 GPS</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="juntos">PROGRAMA JUNTOS</label>
+          <select id="juntos" name="juntos">
+            <option value="NO">NO</option>
+            <option value="SI">SI</option>
+          </select>
+        </div>
+
+        <div class="field col-span-2" id="sectoristaPicker">
+          <label for="sectorista">SECTORISTA</label>
+          <div class="input-group">
+            <input
+              type="text"
+              id="sectorista"
+              name="sectorista"
+              autocomplete="off"
+              placeholder="Haz clic para elegir o buscar sectorista..."
+            />
+            <button type="button" class="btn-secondary" id="btnCargarSectoristas" onclick="abrirModalSelector('sectorista', true)">
+              🔎 Buscar sectorista
+            </button>
+          </div>
+          <span class="hint" id="msgSectorista">Listado de sectoristas disponible</span>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 3: DATOS CLÍNICOS Y TAMIZAJE -->
+      <div class="section-title">3. Datos Neonatales y del Tamizaje</div>
+      <div class="grid">
+        <div class="field">
+          <label for="edad_gestacional">EDAD GESTACIONAL (Semanas) <span class="req">*</span></label>
+          <input type="number" id="edad_gestacional" name="edad_gestacional" min="20" max="45" step="1" required placeholder="20 a 45" />
+          <span class="hint">Número entero del 20 al 45</span>
+          <span class="error-msg" id="errEg">Debe estar entre 20 y 45 semanas.</span>
+        </div>
+
+        <div class="field">
+          <label for="peso_nacer">PESO AL NACER (gramos) <span class="req">*</span></label>
+          <input type="number" id="peso_nacer" name="peso_nacer" min="300" max="6500" step="1" required placeholder="Ej. 3520" />
+          <span class="hint">En gramos (ej. 3520)</span>
+        </div>
+
+        <div class="field">
+          <label for="tipo_parto">TIPO DE PARTO <span class="req">*</span></label>
+          <select id="tipo_parto" name="tipo_parto" required>
+            <option value="">Seleccionar...</option>
+            <option value="Normal" selected>Normal</option>
+            <option value="Cesarea">Cesarea</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="condicion_clinica">CONDICIÓN CLÍNICA (Automática) <span class="req">*</span></label>
+          <input type="text" id="condicion_clinica" name="condicion_clinica" readonly required placeholder="Se calcula con EG y Peso" />
+          <span class="hint">Clasificación automática y alerta &lt; 2500 g</span>
+        </div>
+
+        <div class="field">
+          <label for="fecha_tamizaje">FECHA DE TAMIZAJE <span class="req">*</span></label>
+          <input type="date" id="fecha_tamizaje" name="fecha_tamizaje" required />
+          <span class="hint">No puede ser menor a la Fecha de Nacimiento</span>
+          <span class="error-msg" id="errFecha">La fecha de tamizaje no puede ser anterior al nacimiento.</span>
+        </div>
+
+        <div class="field">
+          <label for="eess_select">EESS DE TAMIZAJE <span class="req">*</span></label>
+          <select id="eess_select" required>
+            <option value="">Seleccionar...</option>
+            <option value="Hospital Tingo María">Hospital Tingo María</option>
+            <option value="C.S. Castillo Grande" selected>C.S. Castillo Grande</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+
+        <div class="field" id="otroEessBox" style="display:none;">
+          <label for="eess_otro">ESPECIFIQUE OTRO EESS <span class="req">*</span></label>
+          <input type="text" id="eess_otro" placeholder="Nombre del establecimiento" />
+        </div>
+
+        <div class="field col-span-2">
+          <label for="observaciones">OBSERVACIONES</label>
+          <textarea id="observaciones" name="observaciones" rows="2" placeholder="Antecedentes, transfusiones, muestra repetida, etc."></textarea>
+        </div>
+      </div>
+
+      <div id="statusBox"></div>
+
+      <div id="whatsappPromptBox" class="whatsapp-prompt">
+        <div class="whatsapp-prompt-header">
+          💬 ¿Desea enviar mensaje de WhatsApp a la mamá?
+        </div>
+        <div id="whatsappResumen" style="font-size: 0.86rem;"></div>
+        <div id="whatsappPreviewText" class="whatsapp-preview"></div>
+        <div class="whatsapp-actions">
+          <a id="btnEnviarWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
+            📲 Enviar por WhatsApp
+          </a>
+          <button type="button" class="btn-secondary" onclick="ocultarPromptWhatsapp()">Cerrar aviso</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="reset" onclick="limpiarFormulario()">Limpiar</button>
+        <button type="submit" id="btnGuardar">Guardar Tamizaje</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- PESTAÑA 2: BUSCAR Y EXPORTAR EXCEL -->
+  <section id="panel-exportar" class="tab-panel">
+    <div class="section-title">Consulta de Tamizados y Exportación a Excel</div>
+
+    <div class="filter-bar">
+      <div class="field">
+        <label for="filtroFechaDesde">FECHA TAMIZAJE DESDE</label>
+        <input type="date" id="filtroFechaDesde" />
+        <span class="hint">Ej. 15/01/2025</span>
+      </div>
+
+      <div class="field">
+        <label for="filtroFechaHasta">FECHA TAMIZAJE HASTA</label>
+        <input type="date" id="filtroFechaHasta" />
+        <span class="hint">Ej. 20/03/2026</span>
+      </div>
+
+      <div class="field">
+        <label for="filtroDniExport">BUSCAR POR DNI</label>
+        <input type="text" id="filtroDniExport" inputmode="numeric" maxlength="8" placeholder="Ej. 04123456" />
+      </div>
+
+      <div class="field">
+        <label for="filtroNombreExport">APELLIDOS Y NOMBRES</label>
+        <input type="text" id="filtroNombreExport" placeholder="Buscar por nombre o apellido..." />
+      </div>
+
+      <div class="input-group">
+        <button type="button" class="btn-secondary" onclick="aplicarFiltrosTamizados()">🔍 Filtrar</button>
+        <button type="button" class="btn-secondary" onclick="limpiarFiltrosTamizados()">↺ Todo</button>
+        <button type="button" class="btn-primary" onclick="exportarExcelFiltrado()">📥 Exportar Excel</button>
+      </div>
+    </div>
+
+    <div id="msgExport" class="lookup-msg" style="margin-bottom: 10px;"></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>DNI</th>
+            <th>APELLIDOS Y NOMBRES</th>
+            <th>F. TAMIZAJE</th>
+            <th>SECTOR</th>
+            <th>CONDICIÓN CLÍNICA</th>
+            <th>GEOREFERENCIA</th>
+            <th>TELÉFONO</th>
+            <th>ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyTamizados">
+          <tr>
+            <td colspan="8" style="text-align:center; padding:20px; color:#7a5c6e;">
+              Haz clic en "Filtrar" o cambia a esta pestaña para cargar los registros.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PESTAÑA 3: MAPA INTERACTIVO DE ALTO ACERCAMIENTO -->
+  <section id="panel-mapa" class="tab-panel">
+    <div class="section-title">Mapa Interactivo de Ubicación de Niños Tamizados</div>
+
+    <div id="noGeoAlertBox" class="no-geo-alert">
+      <strong id="noGeoAlertTitle">⚠️ Registros sin georeferencia</strong>
+      <div id="noGeoAlertList" class="no-geo-list"></div>
+    </div>
+
+    <div class="gmap-toolbar">
+      <div id="msgMapa" class="lookup-msg"></div>
+      <div class="gmap-controls-right">
+        <button type="button" class="btn-secondary" style="min-height:34px; padding:4px 11px;" onclick="recentrarMapaTamizados()">
+          🎯 Recentrar
+        </button>
+        <div class="gmap-layer-switch" role="group" aria-label="Tipo de mapa">
+          <button type="button" class="gmap-layer-btn active" id="btnCapaMapa" onclick="cambiarCapaMapa('mapa')">
+            🗺️ Mapa
+          </button>
+          <button type="button" class="gmap-layer-btn" id="btnCapaSatelite" onclick="cambiarCapaMapa('satelite')">
+            🛰️ Satélite
+          </button>
+          <button type="button" class="gmap-layer-btn" id="btnCapaHibrido" onclick="cambiarCapaMapa('hibrido')">
+            🌐 Híbrido
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mapaTamizados"></div>
+  </section>
+
+  <!-- PESTAÑA 4: ESTADÍSTICAS -->
+  <section id="panel-estadisticas" class="tab-panel">
+    <div class="section-title">Estadísticas por Fechas de Tamizaje y Sectores</div>
+
+    <div class="stats-kpis">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Tamizados</div>
+        <div class="kpi-value" id="kpiTotalTamizados">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Fechas Registradas</div>
+        <div class="kpi-value" id="kpiTotalFechas">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Sectores Atendidos</div>
+        <div class="kpi-value" id="kpiTotalSectores">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Bajo Peso (&lt; 2500 g)</div>
+        <div class="kpi-value" id="kpiBajoPeso">0</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <h3>📅 Tamizajes por Fecha</h3>
+        <div id="statsPorFecha">Sin datos cargados aún.</div>
+      </div>
+
+      <div class="stat-box">
+        <h3>🏘️ Tamizajes por Sector</h3>
+        <div id="statsPorSector">Sin datos cargados aún.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- OVERLAY CENTRAL "ESPERE TAMIZADORA" CON PLANTA DE PIE DE BEBÉ -->
+<div id="consultOverlay" class="consult-overlay" role="status" aria-live="polite">
+  <div class="consult-card">
+    <div class="footprint-pulse" aria-hidden="true">
+      <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+        <ellipse cx="14.5" cy="12" rx="3.2" ry="4.4" transform="rotate(-14 14.5 12)" fill="#be185d"/>
+        <ellipse cx="21" cy="9.5" rx="2.8" ry="3.8" transform="rotate(-5 21 9.5)" fill="#be185d"/>
+        <ellipse cx="26.8" cy="10.2" rx="2.5" ry="3.4" transform="rotate(6 26.8 10.2)" fill="#be185d"/>
+        <ellipse cx="31.8" cy="12.5" rx="2.2" ry="3" transform="rotate(15 31.8 12.5)" fill="#be185d"/>
+        <ellipse cx="35.6" cy="15.8" rx="1.9" ry="2.6" transform="rotate(24 35.6 15.8)" fill="#be185d"/>
+        <path d="M15.2 18.8C13.2 21.8 13.4 26.2 15.6 29.8C17.4 32.8 17.5 36.2 18.8 38.6C20.2 41.2 23.6 42.1 26.5 40.8C29.4 39.5 30.8 36.4 31.4 33.1C32.1 29.1 35.2 25.6 35.4 21.4C35.6 18.1 32.8 16.3 29.6 16.5C26.4 16.7 23.8 17.8 21.2 17.2C18.6 16.6 16.5 16.8 15.2 18.8Z" fill="#be185d"/>
+      </svg>
+    </div>
+    <p class="consult-title">Espere Tamizadora</p>
+  </div>
+</div>
+
+<!-- MODAL CARIÑOSO CON TALÓN DE PIECITO PARA ALERTAS Y FELICITACIONES -->
+<div id="babyAlertBackdrop" class="baby-alert-backdrop" role="dialog" aria-modal="true" aria-labelledby="babyAlertTitle">
+  <div class="baby-alert-card">
+    <div class="heel-badge" aria-hidden="true">
+      <!-- Talón de piecito de bebé -->
+      <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+        <path d="M16 14C16 11.8 17.8 10 20 10C22.2 10 24 11.8 24 14V19H16V14Z" fill="#db2777"/>
+        <path d="M25 15.5C25 13.6 26.6 12 28.5 12C30.4 12 32 13.6 32 15.5V20H25V15.5Z" fill="#db2777"/>
+        <path d="M15 21C15 19.6 16.1 18.5 17.5 18.5H31.5C33.4 18.5 35 20.1 35 22V27.5C35 33.8 30.3 39 24.5 39C18.7 39 14.5 34.4 14.5 28.5C14.5 25.5 15 23 15 21Z" fill="#be185d"/>
+        <circle cx="24.5" cy="30.5" r="5.5" fill="#fce7f3"/>
+      </svg>
+    </div>
+    <h2 id="babyAlertTitle" class="baby-alert-heading">Con mucho cariño</h2>
+    <p id="babyAlertMessage" class="baby-alert-message"></p>
+    <button type="button" class="btn-baby-ok" onclick="cerrarAlertaPiecito()">Aceptar</button>
+  </div>
+</div>
+
+<!-- MODAL ELEGANTE PARA SELECCIONAR SECTOR O SECTORISTA -->
+<div id="pickerModalBackdrop" class="picker-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerModalTitleText">
+  <div class="picker-modal-card">
+    <div class="picker-modal-header">
+      <div class="picker-modal-title">
+        <span id="pickerModalIcon">📍</span>
+        <span id="pickerModalTitleText">Seleccionar Sector Registrado</span>
+      </div>
+      <button type="button" class="picker-modal-close" onclick="cerrarModalSelector()" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="picker-modal-body">
+      <div class="picker-search-wrap">
+        <input
+          type="text"
+          id="pickerModalSearch"
+          class="picker-search-input"
+          placeholder="ESCRIBA PARA BUSCAR..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="pickerModalList" class="picker-list"></div>
+    </div>
+
+    <div class="picker-modal-footer">
+      <button type="button" class="btn-cancel-modal" onclick="cerrarModalSelector()">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  const tamizajeneo = "https://script.google.com/macros/s/AKfycbxsNiQQY2zIfyG1eCpaRvt4QCdBjP4dr4eTM27c2Pmk2aT7VBNSbFeI_te0BP-lja1dVg/exec";
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzV4-amqK-0j0KkL5D1ukGwVOMdwdzVdlUd7hnaQT3RlBDM-61tTo6oAaiXn7kYtD4xZA/exec";
+  const SCRIPT_ADMIN = "https://script.google.com/macros/s/AKfycbxmqviwzICjqWFCu9S5cx0Jb4Kp3Si9CcDLmEEALkgKH6VCAmzRJ66SLtPZaBjmbbqu/exec";
+  const URL_RESULTADOS_INMP = "http://tamizaje.inmp.gob.pe/";
+  const EESS_POR_DEFECTO = "C.S. Castillo Grande";
+  const PARTO_POR_DEFECTO = "Normal";
+  const ESTADO_CIVIL_POR_DEFECTO = "Soltero/a";
+
+  const dniInput = document.getElementById("dni");
+  const fichaInput = document.getElementById("ficha_familiar");
+  const tel1Input = document.getElementById("telefono");
+  const tel2Input = document.getElementById("telefono_2");
+  const padronRowInput = document.getElementById("padron_row");
+  const editModeInput = document.getElementById("edit_mode");
+  const editRowInput = document.getElementById("edit_row");
+  const editTargetDniInput = document.getElementById("edit_target_dni");
+  const editModeBanner = document.getElementById("editModeBanner");
+  const editModeText = document.getElementById("editModeText");
+  const existingAlertBox = document.getElementById("existingAlertBox");
+  const existingAlertTitle = document.getElementById("existingAlertTitle");
+  const existingAlertDetail = document.getElementById("existingAlertDetail");
+  const btnActivarEdicion = document.getElementById("btnActivarEdicion");
+
+  const msgLookup = document.getElementById("msgLookup");
+  const fnInput = document.getElementById("fn");
+  const fechaTamInput = document.getElementById("fecha_tamizaje");
+  const tipoPartoSelect = document.getElementById("tipo_parto");
+  const estadoCivilSelect = document.getElementById("estado_civil");
+  const egInput = document.getElementById("edad_gestacional");
+  const pesoInput = document.getElementById("peso_nacer");
+  const condicionInput = document.getElementById("condicion_clinica");
+  const eessSelect = document.getElementById("eess_select");
+  const otroEessBox = document.getElementById("otroEessBox");
+  const eessOtro = document.getElementById("eess_otro");
+
+  const sectorInput = document.getElementById("sector");
+  const msgSector = document.getElementById("msgSector");
+  const sectoristaInput = document.getElementById("sectorista");
+  const msgSectorista = document.getElementById("msgSectorista");
+  const statusBox = document.getElementById("statusBox");
+
+  const consultOverlay = document.getElementById("consultOverlay");
+  const babyAlertBackdrop = document.getElementById("babyAlertBackdrop");
+  const babyAlertTitle = document.getElementById("babyAlertTitle");
+  const babyAlertMessage = document.getElementById("babyAlertMessage");
+
+  const whatsappPromptBox = document.getElementById("whatsappPromptBox");
+  const whatsappResumen = document.getElementById("whatsappResumen");
+  const whatsappPreviewText = document.getElementById("whatsappPreviewText");
+  const btnEnviarWhatsappLink = document.getElementById("btnEnviarWhatsappLink");
+
+  const pickerModalBackdrop = document.getElementById("pickerModalBackdrop");
+  const pickerModalIcon = document.getElementById("pickerModalIcon");
+  const pickerModalTitleText = document.getElementById("pickerModalTitleText");
+  const pickerModalSearch = document.getElementById("pickerModalSearch");
+  const pickerModalList = document.getElementById("pickerModalList");
+
+  let catalogoSectoristas = [];
+  let catalogoSectores = [];
+  let snapshotPadron = null;
+  let encontradoEnPadron = false;
+  let registrosTamizadosCache = [];
+  let ultimoRegistroExistente = null;
+  let tipoModalActual = null;
+  let mapaLeaflet = null;
+  let capaCalles = null;
+  let capaSatelite = null;
+  let capaEtiquetas = null;
+  let capaMarcadores = null;
+  let ultimoBoundsMapa = null;
+
+  const CAMPOS_PADRON = [
+    "apellidos_nombres",
+    "fn",
+    "sexo",
+    "historia_clinica",
+    "ficha_familiar",
+    "estado_civil",
+    "telefono",
+    "telefono_2",
+    "sector",
+    "mz",
+    "referencia_direccion",
+    "georeferencia",
+    "juntos",
+    "sectorista"
+  ];
+
+  function soloDigitos(valor, maxLen = null) {
+    const limpio = String(valor || "").replace(/\D/g, "");
+    return typeof maxLen === "number" ? limpio.slice(0, maxLen) : limpio;
+  }
+
+  function obtenerFechaHoyISO() {
+    const ahora = new Date();
+    const y = ahora.getFullYear();
+    const m = String(ahora.getMonth() + 1).padStart(2, "0");
+    const d = String(ahora.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function mostrarEsperaTamizadora(mostrar) {
+    consultOverlay.classList.toggle("open", Boolean(mostrar));
+  }
+
+  function mostrarAlertaPiecito(mensaje, titulo = "Con mucho cariño") {
+    babyAlertTitle.textContent = titulo;
+    babyAlertMessage.textContent = mensaje;
+    babyAlertBackdrop.classList.add("open");
+  }
+
+  function cerrarAlertaPiecito() {
+    babyAlertBackdrop.classList.remove("open");
+  }
+
+  babyAlertBackdrop.addEventListener("click", (e) => {
+    if (e.target === babyAlertBackdrop) cerrarAlertaPiecito();
+  });
+
+  function cambiarPestana(tabId) {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tabId);
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      p.classList.toggle("active", p.id === tabId);
+    });
+
+    if (tabId === "panel-exportar" || tabId === "panel-mapa" || tabId === "panel-estadisticas") {
+      cargarRegistrosTamizados(true).then(() => {
+        if (tabId === "panel-exportar") aplicarFiltrosTamizados();
+        if (tabId === "panel-mapa") renderizarMapaTamizados();
+        if (tabId === "panel-estadisticas") renderizarEstadisticas();
+      });
+    }
+  }
+
+  function conservarCeroInicial(valor) {
+    if (valor === undefined || valor === null) return "";
+    const str = String(valor).trim();
+    if (!str) return "";
+    return str.startsWith("'") ? str.slice(1) : str;
+  }
+
+  function normalizarFechaISO(valor) {
+    if (!valor) return "";
+    const str = String(valor).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+      return str.slice(0, 10);
+    }
+    const partes = str.split(/[\/\-]/);
+    if (partes.length === 3 && partes[2].length === 4) {
+      const dd = partes[0].padStart(2, "0");
+      const mm = partes[1].padStart(2, "0");
+      const yyyy = partes[2];
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return d.toISOString().slice(0, 10);
+    }
+    return "";
+  }
+
+  function formatearFechaDMY(isoDate) {
+    if (!isoDate) return "";
+    const normalizada = normalizarFechaISO(isoDate);
+    if (normalizada && /^\d{4}-\d{2}-\d{2}$/.test(normalizada)) {
+      const [yyyy, mm, dd] = normalizada.split("-");
+      return `${dd}/${mm}/${yyyy}`;
+    }
+    return String(isoDate).trim();
+  }
+
+  function pickField(obj, keys) {
+    if (!obj || typeof obj !== "object") return "";
+    for (const k of keys) {
+      if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+        return String(obj[k]).trim();
+      }
+    }
+    const normalizedMap = {};
+    for (const prop of Object.keys(obj)) {
+      const norm = prop.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      normalizedMap[norm] = obj[prop];
+    }
+    for (const k of keys) {
+      const norm = k.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (normalizedMap[norm] !== undefined && normalizedMap[norm] !== null && String(normalizedMap[norm]).trim() !== "") {
+        return String(normalizedMap[norm]).trim();
+      }
+    }
+    return "";
+  }
+
+  function capturarEstadoActualPadron() {
+    const estado = {};
+    CAMPOS_PADRON.forEach((id) => {
+      const el = document.getElementById(id);
+      estado[id] = el ? conservarCeroInicial(el.value).toUpperCase() : "";
+    });
+    return estado;
+  }
+
+  function huboCambiosEnPadron() {
+    if (!snapshotPadron) return false;
+    const actual = capturarEstadoActualPadron();
+    return CAMPOS_PADRON.some((id) => (snapshotPadron[id] || "") !== (actual[id] || ""));
+  }
+
+  /* Modal elegante para Sector y Sectorista */
+  function abrirModalSelector(tipo, forzarRecarga = false) {
+    tipoModalActual = tipo;
+    const esSector = tipo === "sector";
+    pickerModalIcon.textContent = esSector ? "📍" : "🩺";
+    pickerModalTitleText.textContent = esSector
+      ? "Seleccionar Sector Registrado"
+      : "Seleccionar Sectorista";
+
+    const inputDestino = esSector ? sectorInput : sectoristaInput;
+    pickerModalSearch.value = inputDestino.value.trim();
+    pickerModalBackdrop.classList.add("open");
+    setTimeout(() => pickerModalSearch.focus(), 40);
+
+    const catalogoActual = esSector ? catalogoSectores : catalogoSectoristas;
+    if (forzarRecarga || catalogoActual.length === 0) {
+      pickerModalList.innerHTML = `<div class="picker-empty-box">Cargando opciones...</div>`;
+      const promesa = esSector ? cargarSectores(false) : cargarSectoristas(false);
+      promesa.then(() => renderizarListaModal());
+    } else {
+      renderizarListaModal();
+    }
+  }
+
+  function cerrarModalSelector() {
+    pickerModalBackdrop.classList.remove("open");
+    tipoModalActual = null;
+  }
+
+  function renderizarListaModal() {
+    if (!tipoModalActual) return;
+    const esSector = tipoModalActual === "sector";
+    const catalogo = esSector ? catalogoSectores : catalogoSectoristas;
+    const inputDestino = esSector ? sectorInput : sectoristaInput;
+    const q = pickerModalSearch.value.trim().toLowerCase();
+
+    const filtrados = q
+      ? catalogo.filter((item) => item.toLowerCase().includes(q))
+      : catalogo;
+
+    pickerModalList.innerHTML = "";
+
+    if (!filtrados.length) {
+      const empty = document.createElement("div");
+      empty.className = "picker-empty-box";
+      empty.innerHTML = q
+        ? `No se encontraron coincidencias para "<strong>${escaparTexto(q.toUpperCase())}</strong>".`
+        : "No hay elementos disponibles en el listado.";
+      pickerModalList.appendChild(empty);
+      return;
+    }
+
+    filtrados.forEach((nombre) => {
+      const fila = document.createElement("div");
+      const esActivo = inputDestino.value.trim().toUpperCase() === nombre.toUpperCase();
+      fila.className = "picker-row-item" + (esActivo ? " active" : "");
+
+      const texto = document.createElement("span");
+      texto.textContent = nombre;
+
+      const chevron = document.createElement("span");
+      chevron.className = "picker-chevron";
+      chevron.textContent = "›";
+
+      fila.appendChild(texto);
+      fila.appendChild(chevron);
+
+      fila.addEventListener("click", () => {
+        inputDestino.value = nombre;
+        cerrarModalSelector();
+      });
+
+      pickerModalList.appendChild(fila);
+    });
+  }
+
+  pickerModalSearch.addEventListener("input", renderizarListaModal);
+  pickerModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === pickerModalBackdrop) cerrarModalSelector();
+  });
+
+  sectorInput.addEventListener("focus", () => {
+    if (!sectorInput.value.trim()) abrirModalSelector("sector", false);
+  });
+
+  sectoristaInput.addEventListener("focus", () => {
+    if (!sectoristaInput.value.trim()) abrirModalSelector("sectorista", false);
+  });
+
+  function escaparTexto(val) {
+    return String(val === null || val === undefined ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function extraerValoresColumnaAdmin(raw, colIndex, excluirSet, keysObjeto) {
+    const lista = [];
+
+    const agregar = (valor) => {
+      const limpio = conservarCeroInicial(valor).toUpperCase();
+      if (!limpio || excluirSet.has(limpio)) return;
+      if (!lista.some((x) => x.toUpperCase() === limpio)) {
+        lista.push(limpio);
+      }
+    };
+
+    const procesarArreglo = (arr) => {
+      arr.forEach((fila) => {
+        if (typeof fila === "string") {
+          agregar(fila);
+        } else if (Array.isArray(fila)) {
+          if (fila.length > colIndex) agregar(fila[colIndex]);
+          else if (fila.length === 1) agregar(fila[0]);
+        } else if (fila && typeof fila === "object") {
+          const candidato = pickField(fila, keysObjeto);
+          agregar(candidato);
+        }
+      });
+    };
+
+    if (Array.isArray(raw)) {
+      procesarArreglo(raw);
+    } else if (raw && typeof raw === "object") {
+      if (Array.isArray(raw.values)) procesarArreglo(raw.values);
+      else if (Array.isArray(raw.data)) procesarArreglo(raw.data);
+      else if (Array.isArray(raw.rows)) procesarArreglo(raw.rows);
+      else if (Array.isArray(raw.sectoristas) && colIndex === 1) procesarArreglo(raw.sectoristas);
+      else if (Array.isArray(raw.sectores) && colIndex === 3) procesarArreglo(raw.sectores);
+      else if (raw.ADMIN && Array.isArray(raw.ADMIN)) procesarArreglo(raw.ADMIN);
+      else if (raw.admin && Array.isArray(raw.admin)) procesarArreglo(raw.admin);
+    }
+
+    return lista;
+  }
+
+  async function cargarSectoristas(abrirAlTerminar = false) {
+    const btn = document.getElementById("btnCargarSectoristas");
+    btn.disabled = true;
+    msgSectorista.textContent = "Cargando sectoristas...";
+
+    try {
+      const urlsIntento = [
+        `${SCRIPT_ADMIN}?hoja=ADMIN&columna=B`,
+        `${SCRIPT_ADMIN}?sheet=ADMIN&col=B`,
+        `${SCRIPT_ADMIN}?action=admin`,
+        SCRIPT_ADMIN
+      ];
+
+      let extraidos = [];
+      for (const url of urlsIntento) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const texto = await res.text();
+          const json = JSON.parse(texto);
+          extraidos = extraerValoresColumnaAdmin(
+            json,
+            1,
+            new Set(["PROFESIONAL", "SECTORISTA", "NINGUNO", ""]),
+            ["PROFESIONAL", "B", "COL_B", "COLUMNA_B", "SECTORISTA", "NOMBRE", "NOMBRES", "APELLIDOS Y NOMBRES", "RESPONSABLE"]
+          );
+          if (extraidos.length > 0) break;
+        } catch (_) {}
+      }
+
+      catalogoSectoristas = extraidos;
+      msgSectorista.textContent = catalogoSectoristas.length > 0
+        ? `${catalogoSectoristas.length} sectoristas disponibles`
+        : "Escribe o busca el sectorista";
+      if (abrirAlTerminar) renderizarListaModal();
+    } catch (err) {
+      msgSectorista.textContent = "Escribe o busca el sectorista";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function cargarSectores(abrirAlTerminar = false) {
+    const btn = document.getElementById("btnCargarSectores");
+    btn.disabled = true;
+    msgSector.textContent = "Cargando sectores...";
+
+    try {
+      const urlsIntento = [
+        `${SCRIPT_ADMIN}?hoja=ADMIN&columna=D`,
+        `${SCRIPT_ADMIN}?sheet=ADMIN&col=D`,
+        `${SCRIPT_ADMIN}?getSectores=true`,
+        `${SCRIPT_ADMIN}?action=admin`,
+        SCRIPT_ADMIN
+      ];
+
+      let extraidos = [];
+      for (const url of urlsIntento) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const texto = await res.text();
+          const json = JSON.parse(texto);
+          extraidos = extraerValoresColumnaAdmin(
+            json,
+            3,
+            new Set(["SECTORES", "SECTOR", ""]),
+            ["SECTORES", "SECTOR", "D", "COL_D", "COLUMNA_D", "NOMBRE_SECTOR"]
+          );
+          if (extraidos.length > 0) break;
+        } catch (_) {}
+      }
+
+      catalogoSectores = extraidos;
+      msgSector.textContent = catalogoSectores.length > 0
+        ? `${catalogoSectores.length} sectores disponibles`
+        : "Escribe o busca el sector";
+      if (abrirAlTerminar) renderizarListaModal();
+    } catch (err) {
+      msgSector.textContent = "Escribe o busca el sector";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function establecerValoresPorDefecto() {
+    eessSelect.value = EESS_POR_DEFECTO;
+    otroEessBox.style.display = "none";
+    eessOtro.required = false;
+    eessOtro.value = "";
+    tipoPartoSelect.value = PARTO_POR_DEFECTO;
+    estadoCivilSelect.value = ESTADO_CIVIL_POR_DEFECTO;
+    fechaTamInput.value = obtenerFechaHoyISO();
+  }
+
+  function limpiarCamposParaNuevaConsulta(dniPreservado = "") {
+    const form = document.getElementById("tamizajeForm");
+    if (!form) return;
+
+    snapshotPadron = null;
+    encontradoEnPadron = false;
+    padronRowInput.value = "";
+    ultimoRegistroExistente = null;
+    ocultarAlertaExistente();
+    cancelarModoEdicion(false);
+
+    Array.from(form.elements).forEach((el) => {
+      if (!el.name && !el.id) return;
+      if (el.id === "dni" || el.id === "padron_row" || el.id === "edit_mode" || el.id === "edit_row" || el.id === "edit_target_dni") {
+        return;
+      }
+
+      if (el.tagName === "SELECT") {
+        if (el.id === "juntos") {
+          el.value = "NO";
+        } else if (el.id === "eess_select") {
+          el.value = EESS_POR_DEFECTO;
+        } else if (el.id === "tipo_parto") {
+          el.value = PARTO_POR_DEFECTO;
+        } else if (el.id === "estado_civil") {
+          el.value = ESTADO_CIVIL_POR_DEFECTO;
+        } else {
+          el.selectedIndex = 0;
+        }
+      } else if (el.type === "checkbox" || el.type === "radio") {
+        el.checked = false;
+      } else {
+        el.value = "";
+      }
+    });
+
+    establecerValoresPorDefecto();
+    document.getElementById("errEg").style.display = "none";
+    document.getElementById("errFecha").style.display = "none";
+    statusBox.style.display = "none";
+    dniInput.value = soloDigitos(dniPreservado, 8);
+  }
+
+  function ocultarAlertaExistente() {
+    existingAlertBox.classList.remove("show");
+  }
+
+  function cancelarModoEdicion(limpiarBanner = true) {
+    editModeInput.value = "false";
+    editRowInput.value = "";
+    editTargetDniInput.value = "";
+    document.getElementById("btnGuardar").textContent = "Guardar Tamizaje";
+    if (limpiarBanner) {
+      editModeBanner.classList.remove("show");
+    }
+  }
+
+  function normalizarEstadoCivilOpcion(rawVal) {
+    const limpio = String(rawVal || "").trim().toUpperCase();
+    if (!limpio) return ESTADO_CIVIL_POR_DEFECTO;
+    if (limpio.startsWith("SOLTER")) return "Soltero/a";
+    if (limpio.startsWith("CONVIV")) return "Conviviente";
+    if (limpio.startsWith("CASAD")) return "Casado/a";
+    if (limpio.startsWith("VIUD")) return "Viudo/a";
+    if (limpio.startsWith("DIVORC")) return "Divorciado/a";
+    const match = Array.from(estadoCivilSelect.options).find((o) => o.value.toUpperCase() === limpio);
+    return match ? match.value : ESTADO_CIVIL_POR_DEFECTO;
+  }
+
+  function rellenarFormularioDesdeObjeto(registro, esModoEdicion = false) {
+    const apNom = pickField(registro, ["APELLIDOS Y NOMBRES", "APELLIDOS_NOMBRES", "NOMBRE COMPLETO", "NOMBREB"]);
+    if (apNom) document.getElementById("apellidos_nombres").value = apNom;
+
+    const fnIso = normalizarFechaISO(pickField(registro, ["FN", "FECHA DE NACIMIENTO", "FECHA_NACIMIENTO"]));
+    if (fnIso) {
+      fnInput.value = fnIso;
+      fnInput.dispatchEvent(new Event("change"));
+    }
+
+    const sexoRaw = pickField(registro, ["SEXO", "GENERO"]).toUpperCase();
+    if (sexoRaw === "M" || sexoRaw.startsWith("MASC")) {
+      document.getElementById("sexo").value = "MASCULINO";
+    } else if (sexoRaw === "F" || sexoRaw.startsWith("FEM")) {
+      document.getElementById("sexo").value = "FEMENINO";
+    }
+
+    const hc = pickField(registro, ["HISTORIA CLINICA", "HISTORIA_CLINICA", "HCLINICA", "HC"]);
+    if (hc) document.getElementById("historia_clinica").value = hc;
+
+    const ff = pickField(registro, ["FICHA FAMILIAR", "FICHA_FAMILIAR", "FFAMILIAR", "FF"]);
+    if (ff) fichaInput.value = conservarCeroInicial(ff);
+
+    const ecRaw = pickField(registro, ["ESTADO CIVIL", "ESTADO_CIVIL"]);
+    estadoCivilSelect.value = normalizarEstadoCivilOpcion(ecRaw);
+
+    const tel1 = pickField(registro, ["TELEFONO", "TELEFONO 1", "CELULAR"]);
+    if (tel1) tel1Input.value = soloDigitos(tel1, 9);
+
+    const tel2 = pickField(registro, ["TELEFONO-2", "TELEFONO 2", "TELEFONO2"]);
+    if (tel2) tel2Input.value = soloDigitos(tel2, 9);
+
+    const sector = pickField(registro, ["SECTOR"]);
+    if (sector) sectorInput.value = conservarCeroInicial(sector);
+
+    const mz = pickField(registro, ["MZ", "MZ / LOTE"]);
+    if (mz) document.getElementById("mz").value = mz;
+
+    const refDir = pickField(registro, ["REFERENCIA DE DIRECCION", "REFERENCIA_DIRECCION", "DIRECCION"]);
+    if (refDir) document.getElementById("referencia_direccion").value = refDir;
+
+    const geo = pickField(registro, ["GEOREFERENCIA", "GEO", "COORDENADAS"]);
+    if (geo) document.getElementById("georeferencia").value = geo;
+
+    const juntosRaw = pickField(registro, ["JUNTOS", "PROGRAMA JUNTOS"]).toUpperCase();
+    if (juntosRaw === "SI" || juntosRaw === "SÍ" || juntosRaw === "1" || juntosRaw === "TRUE") {
+      document.getElementById("juntos").value = "SI";
+    } else if (juntosRaw === "NO" || juntosRaw === "0" || juntosRaw === "FALSE") {
+      document.getElementById("juntos").value = "NO";
+    }
+
+    const sectorista = pickField(registro, ["SECTORISTA"]);
+    if (sectorista) sectoristaInput.value = conservarCeroInicial(sectorista);
+
+    const eg = pickField(registro, ["EDAD GESTACIONAL", "EDAD_GESTACIONAL"]);
+    if (eg !== "") egInput.value = eg;
+
+    const peso = pickField(registro, ["PESO AL NACER", "PESO_NACER", "PESO"]);
+    if (peso !== "") pesoInput.value = peso;
+
+    const tipoParto = pickField(registro, ["TIPO DE PARTO", "TIPO_PARTO"]);
+    if (tipoParto) {
+      tipoPartoSelect.value = tipoParto;
+    } else {
+      tipoPartoSelect.value = PARTO_POR_DEFECTO;
+    }
+
+    calcularCondicionClinica();
+
+    const fechaTamIso = normalizarFechaISO(pickField(registro, ["FECHA DE TAMIZAJE", "FECHA_TAMIZAJE"]));
+    if (fechaTamIso) {
+      fechaTamInput.value = fechaTamIso;
+    } else {
+      fechaTamInput.value = obtenerFechaHoyISO();
+    }
+
+    const eessVal = pickField(registro, ["EESS DE TAMIZAJE", "EESS_TAMIZAJE"]);
+    if (eessVal) {
+      const opciones = Array.from(eessSelect.options).map((o) => o.value);
+      if (opciones.includes(eessVal)) {
+        eessSelect.value = eessVal;
+        otroEessBox.style.display = "none";
+        eessOtro.required = false;
+      } else if (eessVal.toLowerCase().startsWith("otro")) {
+        eessSelect.value = "Otro";
+        otroEessBox.style.display = "flex";
+        eessOtro.required = true;
+        eessOtro.value = eessVal.replace(/^otro\s*:?\s*/i, "");
+      } else {
+        eessSelect.value = "Otro";
+        otroEessBox.style.display = "flex";
+        eessOtro.required = true;
+        eessOtro.value = eessVal;
+      }
+    } else {
+      eessSelect.value = EESS_POR_DEFECTO;
+      otroEessBox.style.display = "none";
+      eessOtro.required = false;
+    }
+
+    const obs = pickField(registro, ["OBSERVACIONES", "OBERVACIONES"]);
+    if (obs) document.getElementById("observaciones").value = obs;
+
+    if (esModoEdicion) {
+      const filaNum = pickField(registro, ["_FILA", "FILA", "ROW"]);
+      editModeInput.value = "true";
+      editRowInput.value = filaNum;
+      editTargetDniInput.value = soloDigitos(dniInput.value, 8);
+      editModeBanner.classList.add("show");
+      editModeText.textContent = `✏️ Editando registro existente de ${apNom || dniInput.value}${filaNum ? ` (Fila ${filaNum})` : ""}.`;
+      document.getElementById("btnGuardar").textContent = "Guardar Tamizaje";
+      evaluarPromptWhatsapp({
+        apellidos_nombres: apNom,
+        telefono: tel1Input.value,
+        fecha_tamizaje: formatearFechaDMY(fechaTamInput.value)
+      });
+    }
+  }
+
+  btnActivarEdicion.addEventListener("click", () => {
+    if (!ultimoRegistroExistente) return;
+    rellenarFormularioDesdeObjeto(ultimoRegistroExistente, true);
+    document.getElementById("apellidos_nombres").focus();
+  });
+
+  async function verificarSiYaEstaTamizado(dni) {
+    try {
+      const res = await fetch(`${tamizajeneo}?dni=${encodeURIComponent(dni)}`);
+      if (!res.ok) return null;
+      const raw = await res.json();
+
+      let encontrado = null;
+      if (raw && raw.found && raw.record) {
+        encontrado = raw.record;
+      } else if (Array.isArray(raw.records) && raw.records.length > 0) {
+        encontrado = raw.records[0];
+      } else if (Array.isArray(raw.data)) {
+        encontrado = raw.data.find((r) => soloDigitos(pickField(r, ["DNI"]), 8) === dni) || null;
+      }
+
+      if (encontrado) {
+        ultimoRegistroExistente = encontrado;
+        const nombre = pickField(encontrado, ["APELLIDOS Y NOMBRES"]) || "Sin nombre";
+        const fechaTam = formatearFechaDMY(pickField(encontrado, ["FECHA DE TAMIZAJE"])) || "Sin fecha";
+        const sectorReg = pickField(encontrado, ["SECTOR"]) || "Sin sector";
+        const condReg = pickField(encontrado, ["CONDICION CLINICA"]) || "Sin condición";
+
+        existingAlertTitle.textContent = `⚠️ El DNI ${dni} ya se encuentra en la lista de niños tamizados.`;
+        existingAlertDetail.innerHTML = `
+          <strong>Paciente:</strong> ${escaparTexto(nombre)} &nbsp;|&nbsp;
+          <strong>Fecha tamizaje:</strong> ${escaparTexto(fechaTam)} &nbsp;|&nbsp;
+          <strong>Sector:</strong> ${escaparTexto(sectorReg)} &nbsp;|&nbsp;
+          <strong>Condición:</strong> ${escaparTexto(condReg)}
+        `;
+        existingAlertBox.classList.add("show");
+        return encontrado;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function buscarDatosPorDni() {
+    const dni = soloDigitos(dniInput.value, 8);
+    limpiarCamposParaNuevaConsulta(dni);
+
+    if (!dni) {
+      mostrarAlertaPiecito("Ingresa el DNI de 8 números de nuestro bebé para buscarlo con cariño.", "Dulce aviso");
+      return;
+    }
+
+    if (dni.length !== 8) {
+      mostrarAlertaPiecito("El DNI debe tener exactamente 8 números.", "Con mucho cariño");
+      dniInput.focus();
+      return;
+    }
+
+    mostrarEsperaTamizadora(true);
+    msgLookup.textContent = "";
+
+    try {
+      await verificarSiYaEstaTamizado(dni);
+
+      const res = await fetch(`${WEB_APP_URL}?dni=${encodeURIComponent(dni)}`);
+      if (!res.ok) throw new Error("Error de red");
+      const raw = await res.json();
+
+      let registro = null;
+      if (Array.isArray(raw)) {
+        registro = raw.find((r) => soloDigitos(pickField(r, ["DNI", "CNV", "DNI / CNV", "DOCUMENTO"]), 8) === dni) || null;
+      } else if (raw && typeof raw === "object") {
+        if (Array.isArray(raw.data)) {
+          registro = raw.data.find((r) => soloDigitos(pickField(r, ["DNI", "CNV", "DNI / CNV", "DOCUMENTO"]), 8) === dni) || null;
+        } else if (raw.found === false || raw.status === "not_found") {
+          registro = null;
+        } else {
+          registro = raw.record || raw.data || raw;
+        }
+      }
+
+      if (!registro || !pickField(registro, ["APELLIDOS Y NOMBRES", "APELLIDOS_NOMBRES", "NOMBRE", "DNI", "SEXO", "SECTOR"])) {
+        encontradoEnPadron = false;
+        snapshotPadron = null;
+        if (!ultimoRegistroExistente) {
+          msgLookup.textContent = "DNI no registrado aún en la base de datos; al guardar se registrará también allí.";
+        } else {
+          msgLookup.textContent = "Registro encontrado en tamizados. Puedes editarlo o registrar uno nuevo.";
+        }
+        return;
+      }
+
+      encontradoEnPadron = true;
+      const rowRef = pickField(registro, ["ROW", "FILA", "_FILA", "ROWNUM"]);
+      if (rowRef) padronRowInput.value = rowRef;
+
+      rellenarFormularioDesdeObjeto(registro, false);
+      snapshotPadron = capturarEstadoActualPadron();
+
+      msgLookup.textContent = ultimoRegistroExistente
+        ? "Datos del padrón cargados. El niño ya figura en tamizados (puedes pulsar Editar registro)."
+        : "Datos cargados correctamente.";
+    } catch (err) {
+      msgLookup.textContent = "Completa o verifica los datos manualmente.";
+    } finally {
+      mostrarEsperaTamizadora(false);
+    }
+  }
+
+  dniInput.addEventListener("input", () => {
+    dniInput.value = soloDigitos(dniInput.value, 8);
+  });
+
+  tel1Input.addEventListener("input", () => {
+    tel1Input.value = soloDigitos(tel1Input.value, 9);
+  });
+
+  tel2Input.addEventListener("input", () => {
+    tel2Input.value = soloDigitos(tel2Input.value, 9);
+  });
+
+  document.getElementById("filtroDniExport").addEventListener("input", (e) => {
+    e.target.value = soloDigitos(e.target.value, 8);
+  });
+
+  dniInput.addEventListener("blur", () => {
+    dniInput.value = soloDigitos(dniInput.value, 8);
+    if (dniInput.value.length === 8) {
+      buscarDatosPorDni();
+    }
+  });
+
+  dniInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      buscarDatosPorDni();
+    }
+  });
+
+  fichaInput.addEventListener("blur", () => {
+    fichaInput.value = conservarCeroInicial(fichaInput.value);
+  });
+
+  fnInput.addEventListener("change", () => {
+    if (fnInput.value) {
+      fechaTamInput.min = fnInput.value;
+      if (fechaTamInput.value && fechaTamInput.value < fnInput.value) {
+        fechaTamInput.value = "";
+        document.getElementById("errFecha").style.display = "block";
+      } else {
+        document.getElementById("errFecha").style.display = "none";
+      }
+    }
+  });
+
+  fechaTamInput.addEventListener("change", () => {
+    if (fnInput.value && fechaTamInput.value < fnInput.value) {
+      document.getElementById("errFecha").style.display = "block";
+      fechaTamInput.setCustomValidity("Fecha menor a nacimiento");
+    } else {
+      document.getElementById("errFecha").style.display = "none";
+      fechaTamInput.setCustomValidity("");
+    }
+  });
+
+  function calcularCondicionClinica() {
+    const eg = parseInt(egInput.value, 10);
+    const peso = parseFloat(pesoInput.value);
+    const errEg = document.getElementById("errEg");
+
+    if (!isNaN(eg) && (eg < 20 || eg > 45)) {
+      errEg.style.display = "block";
+    } else {
+      errEg.style.display = "none";
+    }
+
+    const clasificacion = [];
+
+    if (!isNaN(eg) && eg >= 20 && eg <= 45) {
+      if (eg < 28) clasificacion.push("Prematuro Extremo");
+      else if (eg >= 28 && eg <= 32) clasificacion.push("Muy Prematuro");
+      else if (eg >= 33 && eg <= 36) clasificacion.push("Prematuro moderado");
+      else if (eg >= 37 && eg <= 41) clasificacion.push("A término");
+      else if (eg >= 42) clasificacion.push("Postérmino");
+    }
+
+    if (!isNaN(peso) && peso > 0 && peso < 2500) {
+      clasificacion.push("Bajo Peso");
+    }
+
+    condicionInput.value = clasificacion.join(" / ");
+  }
+
+  egInput.addEventListener("input", calcularCondicionClinica);
+  pesoInput.addEventListener("input", calcularCondicionClinica);
+
+  eessSelect.addEventListener("change", () => {
+    if (eessSelect.value === "Otro") {
+      otroEessBox.style.display = "flex";
+      eessOtro.required = true;
+    } else {
+      otroEessBox.style.display = "none";
+      eessOtro.required = false;
+      eessOtro.value = "";
+    }
+  });
+
+  function obtenerGPS() {
+    const geoInput = document.getElementById("georeferencia");
+    if (!navigator.geolocation) {
+      mostrarAlertaPiecito("No podemos activar el GPS en este dispositivo, por favor verifica los permisos de ubicación.", "Cariñito de ayuda");
+      return;
+    }
+    geoInput.value = "Obteniendo ubicación...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        geoInput.value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+      },
+      () => {
+        geoInput.value = "";
+        mostrarAlertaPiecito("No pudimos captar el GPS esta vez; activa tu ubicación para abrazar mejor cada casita.", "Cariñito de ayuda");
+      },
+      { enableHighAccuracy: true }
+    );
+  }
+
+  function limpiarFormulario() {
+    snapshotPadron = null;
+    encontradoEnPadron = false;
+    padronRowInput.value = "";
+    ultimoRegistroExistente = null;
+    ocultarAlertaExistente();
+    cancelarModoEdicion(true);
+    setTimeout(() => {
+      establecerValoresPorDefecto();
+      condicionInput.value = "";
+      document.getElementById("errEg").style.display = "none";
+      document.getElementById("errFecha").style.display = "none";
+      msgLookup.textContent = "";
+      statusBox.style.display = "none";
+    }, 10);
+  }
+
+  function construirEnlaceWhatsapp(telefono, apellidos_nombres, fecha_tamizaje) {
+    const digitos = soloDigitos(telefono, 9);
+    if (digitos.length !== 9) return null;
+    const numeroWa = `51${digitos}`;
+    const fechaTexto = fecha_tamizaje || formatearFechaDMY(fechaTamInput.value) || "registrada";
+    const pacienteTexto = apellidos_nombres ? ` de *${apellidos_nombres}*` : "";
+    const mensaje =
+      `Estimada Mamita, le escribo del centro de salud Castillo Grande. ` +
+      `Le recordamos que el tamizaje neonatal${pacienteTexto} se realizó el *${fechaTexto}*. ` +
+      `Puede consultar los resultados en *${URL_RESULTADOS_INMP}* ingresando el *DNI materno*.`;
+    return {
+      numeroWa,
+      mensaje,
+      url: `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensaje)}`
+    };
+  }
+
+  function abrirWhatsappDesdeFormulario() {
+    const tel = soloDigitos(tel1Input.value, 9);
+    if (tel.length !== 9) {
+      mostrarAlertaPiecito("Ingresa un número de teléfono de 9 dígitos para escribirle a la mamita por WhatsApp.", "Con mucho cariño");
+      tel1Input.focus();
+      return;
+    }
+    const nombre = document.getElementById("apellidos_nombres").value.trim();
+    const fechaTam = formatearFechaDMY(fechaTamInput.value);
+    evaluarPromptWhatsapp({ apellidos_nombres: nombre, telefono: tel, fecha_tamizaje: fechaTam });
+    const infoWa = construirEnlaceWhatsapp(tel, nombre, fechaTam);
+    if (infoWa) {
+      window.open(infoWa.url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function evaluarPromptWhatsapp({ apellidos_nombres, telefono, fecha_tamizaje }) {
+    const infoWa = construirEnlaceWhatsapp(telefono, apellidos_nombres, fecha_tamizaje);
+    if (!infoWa) {
+      whatsappPromptBox.classList.remove("show");
+      return;
+    }
+
+    whatsappResumen.textContent = `Celular registrado: ${telefono} • Fecha de tamizaje: ${fecha_tamizaje || "registrada"}`;
+    whatsappPreviewText.textContent = infoWa.mensaje;
+    btnEnviarWhatsappLink.href = infoWa.url;
+    whatsappPromptBox.classList.add("show");
+  }
+
+  function ocultarPromptWhatsapp() {
+    whatsappPromptBox.classList.remove("show");
+  }
+
+  async function sincronizarPadronWebApp(payloadBase) {
+    const debeCrear = !encontradoEnPadron;
+    const debeActualizar = encontradoEnPadron && huboCambiosEnPadron();
+    if (!debeCrear && !debeActualizar) return false;
+
+    const dniVal = soloDigitos(dniInput.value, 8);
+    const telVal = soloDigitos(tel1Input.value, 9);
+    const tel2Val = soloDigitos(tel2Input.value, 9);
+    const rowVal = padronRowInput.value.trim();
+
+    const payloadPadron = {
+      action: debeCrear ? "create" : "update",
+      row: debeActualizar && rowVal ? rowVal : undefined,
+      dni: dniVal,
+      nombreB: payloadBase.apellidos_nombres.toUpperCase(),
+      apellidos_nombres: payloadBase.apellidos_nombres,
+      fn: payloadBase.fn,
+      sexo: payloadBase.sexo,
+      hclinica: payloadBase.historia_clinica,
+      historia_clinica: payloadBase.historia_clinica,
+      ffamiliar: payloadBase.ficha_familiar,
+      ficha_familiar: payloadBase.ficha_familiar,
+      telefono: telVal,
+      telefono2: tel2Val,
+      "TELEFONO-2": tel2Val,
+      estado_civil: payloadBase.estado_civil,
+      sector: payloadBase.sector,
+      ref_direccion: payloadBase.referencia_direccion,
+      referencia_direccion: payloadBase.referencia_direccion,
+      mz: payloadBase.mz,
+      georeferencia: payloadBase.georeferencia,
+      juntos: payloadBase.juntos,
+      sectorista: payloadBase.sectorista
+    };
+
+    await fetch(WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payloadPadron)
+    });
+
+    if (telVal) {
+      fetch(`${WEB_APP_URL}?action=actualizarTel&dni=${encodeURIComponent(dniVal)}&telefono=${encodeURIComponent(telVal)}`, {
+        mode: "no-cors"
+      }).catch(() => {});
+    }
+
+    if (tel2Val) {
+      fetch(
+        `${WEB_APP_URL}?action=actualizarColumna&dni=${encodeURIComponent(dniVal)}&columna=${encodeURIComponent("TELEFONO-2")}&valor=${encodeURIComponent(tel2Val)}`,
+        { mode: "no-cors" }
+      ).catch(() => {});
+    }
+
+    return true;
+  }
+
+  document.getElementById("tamizajeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+
+    const dniLimpio = soloDigitos(dniInput.value, 8);
+    dniInput.value = dniLimpio;
+    if (dniLimpio.length !== 8) {
+      mostrarAlertaPiecito("El DNI debe contener exactamente 8 números.", "Con mucho cariño");
+      dniInput.focus();
+      return;
+    }
+
+    const tel1Limpio = soloDigitos(tel1Input.value, 9);
+    tel1Input.value = tel1Limpio;
+    if (tel1Limpio.length !== 9) {
+      mostrarAlertaPiecito("El teléfono 1 debe contener exactamente 9 números.", "Con mucho cariño");
+      tel1Input.focus();
+      return;
+    }
+
+    const tel2Limpio = soloDigitos(tel2Input.value, 9);
+    tel2Input.value = tel2Limpio;
+    if (tel2Limpio.length > 0 && tel2Limpio.length !== 9) {
+      mostrarAlertaPiecito("El teléfono-2 debe contener exactamente 9 números si lo registras.", "Con mucho cariño");
+      tel2Input.focus();
+      return;
+    }
+
+    const eg = parseInt(egInput.value, 10);
+    if (isNaN(eg) || eg < 20 || eg > 45) {
+      mostrarAlertaPiecito("La edad gestacional de nuestro tesorito debe estar entre 20 y 45 semanas.", "Con mucho cariño");
+      egInput.focus();
+      return;
+    }
+
+    if (fnInput.value && fechaTamInput.value < fnInput.value) {
+      mostrarAlertaPiecito("La fecha de tamizaje no puede ser anterior al nacimiento de nuestro bebé.", "Con mucho cariño");
+      fechaTamInput.focus();
+      return;
+    }
+
+    if (!form.checkValidity()) {
+      mostrarAlertaPiecito("Por favor completa los campitos obligatorios con * para cuidar bien a nuestro bebé.", "Con mucho cariño");
+      return;
+    }
+
+    const eessFinal = eessSelect.value === "Otro"
+      ? `Otro: ${eessOtro.value.trim()}`
+      : eessSelect.value;
+
+    const esEdicion = editModeInput.value === "true";
+
+    const payload = {
+      action: esEdicion ? "update" : "create",
+      row: esEdicion && editRowInput.value ? Number(editRowInput.value) : undefined,
+      targetDni: esEdicion ? soloDigitos(editTargetDniInput.value || dniLimpio, 8) : undefined,
+      dni: dniLimpio,
+      apellidos_nombres: document.getElementById("apellidos_nombres").value.trim(),
+      fn: formatearFechaDMY(fnInput.value),
+      sexo: document.getElementById("sexo").value,
+      historia_clinica: document.getElementById("historia_clinica").value.trim(),
+      ficha_familiar: conservarCeroInicial(fichaInput.value),
+      telefono: tel1Limpio,
+      estado_civil: estadoCivilSelect.value || ESTADO_CIVIL_POR_DEFECTO,
+      sector: conservarCeroInicial(sectorInput.value),
+      referencia_direccion: document.getElementById("referencia_direccion").value.trim(),
+      mz: document.getElementById("mz").value.trim(),
+      georeferencia: document.getElementById("georeferencia").value.trim(),
+      telefono_2: tel2Limpio,
+      juntos: document.getElementById("juntos").value,
+      sectorista: sectoristaInput.value.trim(),
+      edad_gestacional: eg,
+      peso_nacer: parseFloat(pesoInput.value),
+      tipo_parto: tipoPartoSelect.value,
+      condicion_clinica: condicionInput.value,
+      fecha_tamizaje: formatearFechaDMY(fechaTamInput.value),
+      eess_tamizaje: eessFinal,
+      observaciones: document.getElementById("observaciones").value.trim()
+    };
+
+    const btn = document.getElementById("btnGuardar");
+    btn.disabled = true;
+    btn.textContent = "Guardar Tamizaje";
+    statusBox.style.display = "none";
+
+    try {
+      await fetch(tamizajeneo, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      await sincronizarPadronWebApp(payload);
+
+      evaluarPromptWhatsapp(payload);
+      registrosTamizadosCache = [];
+
+      form.reset();
+      limpiarFormulario();
+      mostrarAlertaPiecito("Felicitaciones Tamizadito", "¡Qué alegría!");
+    } catch (err) {
+      mostrarAlertaPiecito("Hubo un pequeño tropiezo al guardar; inténtalo nuevamente con calma.", "Con mucho cariño");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar Tamizaje";
+    }
+  });
+
+  async function cargarRegistrosTamizados(forzar = false) {
+    if (!forzar && registrosTamizadosCache.length > 0) {
+      return registrosTamizadosCache;
+    }
+
+    try {
+      const res = await fetch(`${tamizajeneo}?action=list`);
+      if (!res.ok) throw new Error("Error al consultar tamizajeneo");
+      const json = await res.json();
+      const lista = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
+      registrosTamizadosCache = lista;
+      return lista;
+    } catch (err) {
+      document.getElementById("msgExport").textContent = "No se pudo cargar el listado de tamizados.";
+      return registrosTamizadosCache;
+    }
+  }
+
+  function obtenerRegistrosFiltrados() {
+    const desdeIso = document.getElementById("filtroFechaDesde").value.trim();
+    const hastaIso = document.getElementById("filtroFechaHasta").value.trim();
+    const dniFiltro = soloDigitos(document.getElementById("filtroDniExport").value, 8);
+    const nombreFiltro = document.getElementById("filtroNombreExport").value.trim().toUpperCase();
+
+    return registrosTamizadosCache.filter((reg) => {
+      const dniReg = soloDigitos(pickField(reg, ["DNI"]), 8);
+      const nomReg = pickField(reg, ["APELLIDOS Y NOMBRES"]).toUpperCase();
+      const fechaRaw = pickField(reg, ["FECHA DE TAMIZAJE"]);
+      const fechaIso = normalizarFechaISO(fechaRaw);
+
+      if (desdeIso && (!fechaIso || fechaIso < desdeIso)) return false;
+      if (hastaIso && (!fechaIso || fechaIso > hastaIso)) return false;
+      if (dniFiltro && !dniReg.includes(dniFiltro)) return false;
+      if (nombreFiltro && !nomReg.includes(nombreFiltro)) return false;
+      return true;
+    });
+  }
+
+  function aplicarFiltrosTamizados() {
+    const filtrados = obtenerRegistrosFiltrados();
+    const tbody = document.getElementById("tbodyTamizados");
+    document.getElementById("msgExport").textContent = `Mostrando ${filtrados.length} registro(s) tamizado(s).`;
+
+    if (!filtrados.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:#7a5c6e;">No hay registros que coincidan con el filtro.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtrados.map((reg, idx) => {
+      const dni = soloDigitos(pickField(reg, ["DNI"]), 8);
+      const nom = pickField(reg, ["APELLIDOS Y NOMBRES"]);
+      const ft = formatearFechaDMY(pickField(reg, ["FECHA DE TAMIZAJE"]));
+      const sec = pickField(reg, ["SECTOR"]);
+      const cond = pickField(reg, ["CONDICION CLINICA"]);
+      const geoRaw = pickField(reg, ["GEOREFERENCIA", "GEO", "COORDENADAS"]);
+      const tieneGeo = Boolean(parsearCoordenadas(geoRaw) || geoRaw.trim());
+      const geoHtml = tieneGeo
+        ? `<span class="geo-ok-text">${escaparTexto(geoRaw)}</span>`
+        : `<span class="geo-alert-badge">🚨 SIN GEOREFERENCIA</span>`;
+      const tel = soloDigitos(pickField(reg, ["TELEFONO"]), 9);
+
+      return `
+        <tr>
+          <td><strong>${escaparTexto(dni)}</strong></td>
+          <td>${escaparTexto(nom)}</td>
+          <td>${escaparTexto(ft)}</td>
+          <td>${escaparTexto(sec)}</td>
+          <td>${escaparTexto(cond)}</td>
+          <td>${geoHtml}</td>
+          <td>${escaparTexto(tel)}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn-secondary" style="min-height:30px; padding:4px 10px;" onclick="editarDesdeTabla(${idx})">
+                ✏️ Editar
+              </button>
+              <button type="button" class="btn-delete-record" onclick="eliminarSoloDeTamizaje(${idx})">
+                🗑️ Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function editarDesdeTabla(indiceFiltrado) {
+    const filtrados = obtenerRegistrosFiltrados();
+    const reg = filtrados[indiceFiltrado];
+    if (!reg) return;
+
+    cambiarPestana("panel-registro");
+    const dni = soloDigitos(pickField(reg, ["DNI"]), 8);
+    limpiarCamposParaNuevaConsulta(dni);
+    ultimoRegistroExistente = reg;
+    rellenarFormularioDesdeObjeto(reg, true);
+  }
+
+  async function eliminarSoloDeTamizaje(indiceFiltrado) {
+    const filtrados = obtenerRegistrosFiltrados();
+    const reg = filtrados[indiceFiltrado];
+    if (!reg) return;
+
+    const dni = soloDigitos(pickField(reg, ["DNI"]), 8);
+    const nombre = pickField(reg, ["APELLIDOS Y NOMBRES"]) || dni;
+    const fila = pickField(reg, ["_FILA", "FILA", "ROW"]);
+
+    const confirmar = confirm(
+      `¿Seguro que deseas eliminar a "${nombre}" (DNI: ${dni}) de la lista de tamizados?\n\nEsta acción solo borra el registro en el Excel de tamizaje.`
+    );
+    if (!confirmar) return;
+
+    try {
+      await fetch(tamizajeneo, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "delete",
+          row: fila ? Number(fila) : undefined,
+          targetDni: dni,
+          dni: dni
+        })
+      });
+
+      registrosTamizadosCache = registrosTamizadosCache.filter((item) => {
+        const itemFila = pickField(item, ["_FILA", "FILA", "ROW"]);
+        if (fila && itemFila) {
+          return String(itemFila) !== String(fila);
+        }
+        return item !== reg;
+      });
+
+      aplicarFiltrosTamizados();
+      renderizarEstadisticas();
+      renderizarMapaTamizados();
+      document.getElementById("msgExport").textContent = `🗑️ Registro de ${nombre} eliminado de tamizaje.`;
+    } catch (err) {
+      mostrarAlertaPiecito("No pudimos completar ese cambio ahora; inténtalo de nuevo con calma.", "Con mucho cariño");
+    }
+  }
+
+  function limpiarFiltrosTamizados() {
+    document.getElementById("filtroFechaDesde").value = "";
+    document.getElementById("filtroFechaHasta").value = "";
+    document.getElementById("filtroDniExport").value = "";
+    document.getElementById("filtroNombreExport").value = "";
+    aplicarFiltrosTamizados();
+  }
+
+  function exportarExcelFiltrado() {
+    const filtrados = obtenerRegistrosFiltrados();
+    if (!filtrados.length) {
+      mostrarAlertaPiecito("Aún no hay registros en este filtro para preparar tu Excel.", "Con mucho cariño");
+      return;
+    }
+
+    const columnas = [
+      "DNI", "APELLIDOS Y NOMBRES", "FN", "SEXO", "HISTORIA CLINICA",
+      "FICHA FAMILIAR", "TELEFONO", "ESTADO CIVIL", "SECTOR",
+      "REFERENCIA DE DIRECCION", "MZ", "GEOREFERENCIA", "TELEFONO-2",
+      "JUNTOS", "SECTORISTA", "EDAD GESTACIONAL", "PESO AL NACER",
+      "TIPO DE PARTO", "CONDICION CLINICA", "FECHA DE TAMIZAJE",
+      "EESS DE TAMIZAJE", "OBSERVACIONES"
+    ];
+
+    const filasHtml = filtrados.map((reg) => {
+      return `<tr>${columnas.map((col) => {
+        const val = col === "DNI" || col === "FICHA FAMILIAR"
+          ? conservarCeroInicial(pickField(reg, [col]))
+          : pickField(reg, [col]);
+        const esTexto = ["DNI", "FICHA FAMILIAR", "TELEFONO", "TELEFONO-2", "HISTORIA CLINICA"].includes(col);
+        const estilo = esTexto ? ' style="mso-number-format:\\@;"' : "";
+        return `<td${estilo}>${escaparTexto(val)}</td>`;
+      }).join("")}</tr>`;
+    }).join("");
+
+    const htmlExcel = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="UTF-8"></head>
+      <body>
+        <table border="1">
+          <thead>
+            <tr>${columnas.map((c) => `<th>${escaparTexto(c)}</th>`).join("")}</tr>
+          </thead>
+          <tbody>${filasHtml}</tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\uFEFF" + htmlExcel], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    const hoy = new Date().toISOString().slice(0, 10);
+    enlace.href = url;
+    enlace.download = `Tamizaje_Neonatal_${hoy}.xls`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+    URL.revokeObjectURL(url);
+  }
+
+  /* Mapa interactivo con zoom fluido de alto acercamiento */
+  function parsearCoordenadas(geoTexto) {
+    if (!geoTexto) return null;
+    const match = String(geoTexto).match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);
+    if (!match) return null;
+    const lat = parseFloat(match[1]);
+    const lng = parseFloat(match[2]);
+    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return null;
+    }
+    return [lat, lng];
+  }
+
+  function crearIconoPinGoogle() {
+    return L.divIcon({
+      className: "gmap-custom-pin",
+      html: `
+        <div style="transform: translate(-14px, -36px); filter: drop-shadow(0 4px 8px rgba(15,23,42,0.35));">
+          <svg width="28" height="38" viewBox="0 0 28 38" fill="none">
+            <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 38 14 38C14 38 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#db2777"/>
+            <circle cx="14" cy="14" r="6" fill="#ffffff"/>
+          </svg>
+        </div>
+      `,
+      iconSize: [28, 38],
+      iconAnchor: [14, 38],
+      popupAnchor: [0, -34]
+    });
+  }
+
+  function cambiarCapaMapa(tipoCapa) {
+    const btnMapa = document.getElementById("btnCapaMapa");
+    const btnSat = document.getElementById("btnCapaSatelite");
+    const btnHib = document.getElementById("btnCapaHibrido");
+    if (!mapaLeaflet || !capaCalles || !capaSatelite || !capaEtiquetas) return;
+
+    [capaCalles, capaSatelite, capaEtiquetas].forEach((c) => {
+      if (mapaLeaflet.hasLayer(c)) mapaLeaflet.removeLayer(c);
+    });
+    [btnMapa, btnSat, btnHib].forEach((b) => b.classList.remove("active"));
+
+    if (tipoCapa === "satelite") {
+      capaSatelite.addTo(mapaLeaflet);
+      btnSat.classList.add("active");
+    } else if (tipoCapa === "hibrido") {
+      capaSatelite.addTo(mapaLeaflet);
+      capaEtiquetas.addTo(mapaLeaflet);
+      btnHib.classList.add("active");
+    } else {
+      capaCalles.addTo(mapaLeaflet);
+      btnMapa.classList.add("active");
+    }
+  }
+
+  function recentrarMapaTamizados() {
+    if (!mapaLeaflet) return;
+    if (Array.isArray(ultimoBoundsMapa) && ultimoBoundsMapa.length === 1) {
+      mapaLeaflet.setView(ultimoBoundsMapa[0], 19);
+    } else if (Array.isArray(ultimoBoundsMapa) && ultimoBoundsMapa.length > 1) {
+      mapaLeaflet.fitBounds(ultimoBoundsMapa, { padding: [36, 36], maxZoom: 19 });
+    } else {
+      mapaLeaflet.setView([-9.295, -76.001], 17);
+    }
+  }
+
+  function renderizarMapaTamizados() {
+    const noGeoBox = document.getElementById("noGeoAlertBox");
+    const noGeoTitle = document.getElementById("noGeoAlertTitle");
+    const noGeoList = document.getElementById("noGeoAlertList");
+
+    const sinGeo = [];
+    const puntos = [];
+
+    registrosTamizadosCache.forEach((reg) => {
+      const dni = soloDigitos(pickField(reg, ["DNI"]), 8);
+      const nom = pickField(reg, ["APELLIDOS Y NOMBRES"]) || "Sin nombre";
+      const coords = parsearCoordenadas(pickField(reg, ["GEOREFERENCIA"]));
+      if (!coords) {
+        sinGeo.push(`${nom} (${dni || "S/N"})`);
+      } else {
+        puntos.push({ reg, coords, dni, nom });
+      }
+    });
+
+    if (sinGeo.length > 0) {
+      noGeoTitle.textContent = `⚠️ ${sinGeo.length} registro(s) tamizado(s) no tienen georeferencia registrada:`;
+      noGeoList.innerHTML = sinGeo.map((item) => `<span class="no-geo-chip">${escaparTexto(item)}</span>`).join("");
+      noGeoBox.classList.add("show");
+    } else {
+      noGeoBox.classList.remove("show");
+    }
+
+    if (typeof L === "undefined") {
+      document.getElementById("msgMapa").textContent = "El mapa requiere conexión a internet.";
+      return;
+    }
+
+    if (!mapaLeaflet) {
+      mapaLeaflet = L.map("mapaTamizados", {
+        zoomControl: true,
+        scrollWheelZoom: true,
+        wheelPxPerZoomLevel: 60,
+        zoomSnap: 0.5,
+        zoomDelta: 0.5,
+        minZoom: 3,
+        maxZoom: 22
+      }).setView([-9.295, -76.001], 17);
+
+      capaCalles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxNativeZoom: 19,
+        maxZoom: 22,
+        attribution: "&copy; OpenStreetMap"
+      });
+
+      capaSatelite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxNativeZoom: 19,
+        maxZoom: 22,
+        attribution: "Tiles &copy; Esri"
+      });
+
+      capaEtiquetas = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png", {
+        maxNativeZoom: 20,
+        maxZoom: 22,
+        attribution: "&copy; CARTO"
+      });
+
+      L.control.scale({ imperial: false, metric: true }).addTo(mapaLeaflet);
+      capaCalles.addTo(mapaLeaflet);
+      capaMarcadores = L.layerGroup().addTo(mapaLeaflet);
+    }
+
+    capaMarcadores.clearLayers();
+    const pinIcono = crearIconoPinGoogle();
+    const coordenadasBounds = [];
+
+    puntos.forEach(({ reg, coords, dni, nom }) => {
+      const [lat, lng] = coords;
+      const sec = pickField(reg, ["SECTOR"]) || "Sin sector";
+      const ft = formatearFechaDMY(pickField(reg, ["FECHA DE TAMIZAJE"])) || "Sin fecha";
+      const ref = pickField(reg, ["REFERENCIA DE DIRECCION"]) || "";
+      const tel = soloDigitos(pickField(reg, ["TELEFONO"]), 9);
+      const waInfo = construirEnlaceWhatsapp(tel, nom, ft);
+      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+
+      const botonesContacto = `
+        <div class="gmap-popup-actions">
+          ${waInfo ? `<a href="${waInfo.url}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">💬 WhatsApp</a>` : ""}
+          ${tel ? `<a href="tel:${encodeURIComponent(tel)}" class="btn-call">📞 Llamar</a>` : ""}
+          <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="btn-gmaps">📍 Google Maps</a>
+        </div>
+      `;
+
+      const marker = L.marker(coords, { icon: pinIcono }).addTo(capaMarcadores);
+      marker.bindPopup(`
+        <div class="gmap-popup">
+          <div class="gmap-popup-title">${escaparTexto(nom)}</div>
+          <div><strong>DNI:</strong> ${escaparTexto(dni)}</div>
+          <div><strong>Celular:</strong> ${tel ? escaparTexto(tel) : "No registrado"}</div>
+          <div><strong>Sector:</strong> ${escaparTexto(sec)}</div>
+          <div><strong>Fecha tamizaje:</strong> ${escaparTexto(ft)}</div>
+          ${ref ? `<div><strong>Ref.:</strong> ${escaparTexto(ref)}</div>` : ""}
+          ${botonesContacto}
+        </div>
+      `);
+      coordenadasBounds.push(coords);
+    });
+
+    ultimoBoundsMapa = coordenadasBounds;
+
+    document.getElementById("msgMapa").textContent = coordenadasBounds.length
+      ? `${coordenadasBounds.length} ubicación(es) georeferenciada(s) • Zoom fluido hasta nivel 22.`
+      : "No hay coordenadas válidas registradas en GEOREFERENCIA.";
+
+    setTimeout(() => {
+      mapaLeaflet.invalidateSize();
+      recentrarMapaTamizados();
+    }, 120);
+  }
+
+  /* Estadísticas por fechas y sectores */
+  function renderizarBarras(contenedorEl, mapaConteo, ordenFecha = false) {
+    const entradas = Object.entries(mapaConteo);
+    if (!entradas.length) {
+      contenedorEl.innerHTML = `<div class="picker-empty-box">Sin datos disponibles.</div>`;
+      return;
+    }
+
+    if (ordenFecha) {
+      entradas.sort((a, b) => {
+        const fa = normalizarFechaISO(a[0]);
+        const fb = normalizarFechaISO(b[0]);
+        return fb.localeCompare(fa);
+      });
+    } else {
+      entradas.sort((a, b) => b[1] - a[1]);
+    }
+
+    const maxVal = Math.max(...entradas.map(([, v]) => v), 1);
+
+    contenedorEl.innerHTML = entradas.map(([etiqueta, cantidad]) => {
+      const pct = Math.round((cantidad / maxVal) * 100);
+      return `
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span>${escaparTexto(etiqueta)}</span>
+            <span>${cantidad}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%;"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderizarEstadisticas() {
+    const porFecha = {};
+    const porSector = {};
+    let bajoPeso = 0;
+
+    registrosTamizadosCache.forEach((reg) => {
+      const fechaFmt = formatearFechaDMY(pickField(reg, ["FECHA DE TAMIZAJE"])) || "SIN FECHA";
+      const sectorFmt = pickField(reg, ["SECTOR"]) || "SIN SECTOR";
+      const condFmt = pickField(reg, ["CONDICION CLINICA"]).toUpperCase();
+      const pesoVal = parseFloat(pickField(reg, ["PESO AL NACER"]));
+
+      porFecha[fechaFmt] = (porFecha[fechaFmt] || 0) + 1;
+      porSector[sectorFmt] = (porSector[sectorFmt] || 0) + 1;
+
+      if (condFmt.includes("BAJO PESO") || (!isNaN(pesoVal) && pesoVal > 0 && pesoVal < 2500)) {
+        bajoPeso += 1;
+      }
+    });
+
+    document.getElementById("kpiTotalTamizados").textContent = registrosTamizadosCache.length;
+    document.getElementById("kpiTotalFechas").textContent = Object.keys(porFecha).length;
+    document.getElementById("kpiTotalSectores").textContent = Object.keys(porSector).length;
+    document.getElementById("kpiBajoPeso").textContent = bajoPeso;
+
+    renderizarBarras(document.getElementById("statsPorFecha"), porFecha, true);
+    renderizarBarras(document.getElementById("statsPorSector"), porSector, false);
+  }
+
+  // Inicializar valores por defecto y catálogos al cargar
+  establecerValoresPorDefecto();
+  cargarSectoristas(false);
+  cargarSectores(false);
+</script>
+
+</body>
+</html>
