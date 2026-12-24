@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi Familia — Control de Gastos</title>
+  <title>Control de Gastos</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', sans-serif; }
-    .collapse-body { transition: all 0.25s ease; }
     .chevron { transition: transform 0.2s ease; }
     .chevron.rotated { transform: rotate(-90deg); }
   </style>
@@ -23,21 +22,21 @@
     <div class="w-full max-w-sm bg-white/95 backdrop-blur rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
       <div class="text-center space-y-2.5">
         <div id="loginBrandIcon" class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center text-2xl font-bold shadow-lg tracking-wide">
-          MF
+          CG
         </div>
-        <h1 id="loginBrandName" class="text-xl font-bold text-slate-900">Mi Familia</h1>
-        <p id="loginBrandSubtitle" class="text-xs text-slate-500">Control de Gastos y Presupuestos</p>
+        <h1 id="loginBrandName" class="text-xl font-bold text-slate-900">Control de Gastos</h1>
+        <p id="loginBrandSubtitle" class="text-xs text-slate-500">Acceso seguro por usuario</p>
       </div>
 
       <div class="space-y-3">
         <div>
           <label for="loginUser" class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
-          <input id="loginUser" type="text" placeholder="Ej. admin" autocomplete="username" value="admin"
+          <input id="loginUser" type="text" placeholder="Ingresa tu usuario" autocomplete="username"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="loginPass" class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
-          <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" value="admin123"
+          <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"
             onkeydown="if(event.key==='Enter') handleLogin()"
             class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
@@ -46,18 +45,13 @@
       <div id="loginErrorMsg" class="hidden rounded-xl px-3 py-2 text-xs font-medium bg-rose-100 text-rose-700 text-center"></div>
 
       <div class="space-y-2.5">
-        <button type="button" onclick="handleLogin()" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-sm font-semibold shadow-md hover:bg-indigo-700 active:scale-[0.99] transition">
+        <button type="button" id="loginBtn" onclick="handleLogin()" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-sm font-semibold shadow-md hover:bg-indigo-700 active:scale-[0.99] transition">
           Ingresar a la App
         </button>
-        <button type="button" onclick="handleRegister()" class="w-full bg-slate-100 text-slate-700 py-2.5 rounded-xl text-xs font-semibold hover:bg-slate-200 transition">
+        <button type="button" id="registerBtn" onclick="handleRegister()" class="w-full bg-slate-100 text-slate-700 py-2.5 rounded-xl text-xs font-semibold hover:bg-slate-200 transition">
           Crear / Activar contraseña (usuario autorizado)
         </button>
       </div>
-
-      <p class="text-[11px] text-center text-slate-400">
-        Demo: <strong class="text-slate-600">admin</strong> / <strong class="text-slate-600">admin123</strong><br />
-        Usuario sin contraseña en Excel: <strong class="text-slate-600">gustavo</strong> o <strong class="text-slate-600">jenny</strong>
-      </p>
     </div>
   </div>
 
@@ -71,17 +65,17 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-3.5">
           <div id="headerBrandIcon" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center text-lg font-bold shadow-md shrink-0">
-            MF
+            CG
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h1 id="headerBrandName" class="text-lg sm:text-2xl font-bold text-slate-900">Mi Familia</h1>
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
-                Demo Local (S/)
+              <h1 id="headerBrandName" class="text-lg sm:text-2xl font-bold text-slate-900">Control de Gastos</h1>
+              <span id="syncBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                Conectado
               </span>
             </div>
             <p id="headerBrandSubtitle" class="text-xs sm:text-sm text-slate-500">
-              Control de Gastos y Presupuestos
+              Gestión de gastos, categorías y presupuestos
             </p>
           </div>
         </div>
@@ -92,11 +86,14 @@
             <strong id="activeUserLabel" class="text-slate-900"></strong>
             <span id="activeRoleBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"></span>
           </div>
-          <button type="button" id="changeBrandBtn" onclick="openBrandModal()" class="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-200 transition">
-            Cambiar nombre
+          <button type="button" onclick="syncFromRemote(true)" class="bg-white text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 transition">
+            Actualizar
           </button>
-          <button type="button" id="resetDemoBtn" onclick="resetDemoData()" class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-rose-100 transition">
-            Poner en cero
+          <button type="button" id="resetPassAdminBtn" onclick="openResetPasswordModal()" class="hidden bg-amber-50 text-amber-800 border border-amber-200 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-amber-100 transition">
+            Borrar clave usuario
+          </button>
+          <button type="button" id="changeBrandBtn" onclick="openBrandModal()" class="hidden bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-200 transition">
+            Cambiar nombre
           </button>
           <button type="button" onclick="handleLogout()" class="bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-700 transition">
             Salir
@@ -144,7 +141,7 @@
     </section>
 
     <!-- Control de Presupuesto Total del Mes (SOLO ADMIN) -->
-    <section id="monthlyBudgetAdminSection" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <section id="monthlyBudgetAdminSection" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
       <div class="flex-1 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
           <label for="monthlyBudgetInput" class="block text-sm font-semibold text-slate-800">
@@ -220,7 +217,7 @@
       <form onsubmit="submitCategory(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Nueva Categoría</h2>
-          <span id="adminOnlyHint" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Solo Admin</span>
+          <span id="adminOnlyHint" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Solo Admin</span>
         </div>
         <div>
           <label for="newCategoryName" class="block text-xs font-semibold text-slate-600 mb-1">Nombre de categoría</label>
@@ -232,7 +229,7 @@
           <input id="newCategoryBudget" type="number" step="0.01" min="0" value="0"
             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
-        <button type="submit" id="createCategoryBtn"
+        <button type="submit" id="createCategoryBtn" disabled
           class="w-full bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
           Crear Categoría
         </button>
@@ -254,7 +251,7 @@
         </span>
       </button>
 
-      <div id="budgetsCollapse" class="collapse-body mt-4">
+      <div id="budgetsCollapse" class="mt-4">
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="border-b border-slate-200 text-slate-500 text-xs uppercase">
@@ -318,43 +315,9 @@
         </table>
       </div>
     </section>
-
-    <!-- Vista previa interactiva de Google Sheets (CONTRAÍBLE) -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-200/80">
-      <button type="button" onclick="toggleSection('sheetCollapse', 'sheetChevron')"
-        class="w-full flex items-center justify-between gap-2 text-left group">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-emerald-900">
-            Vista previa: Excel de Google (Google Sheets)
-          </h2>
-          <p class="text-xs text-slate-500">Se actualiza en tiempo real · Toca para contraer o expandir</p>
-        </div>
-        <span id="sheetChevron" class="chevron inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 shrink-0">
-          ▼
-        </span>
-      </button>
-
-      <div id="sheetCollapse" class="collapse-body mt-4 space-y-4">
-        <div class="flex flex-wrap gap-1.5" id="sheetTabs">
-          <button type="button" onclick="selectSheetTab('Gastos')" data-sheet-tab="Gastos" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-emerald-700 text-white border-emerald-700">Gastos</button>
-          <button type="button" onclick="selectSheetTab('Presupuestos')" data-sheet-tab="Presupuestos" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">Presupuestos</button>
-          <button type="button" onclick="selectSheetTab('Categorias')" data-sheet-tab="Categorias" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">Categorias</button>
-          <button type="button" onclick="selectSheetTab('Usuarios')" data-sheet-tab="Usuarios" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">Usuarios</button>
-          <button type="button" onclick="selectSheetTab('Auditoria')" data-sheet-tab="Auditoria" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">Auditoria</button>
-          <button type="button" onclick="selectSheetTab('Configuracion')" data-sheet-tab="Configuracion" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">Configuracion</button>
-        </div>
-
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-xs text-left">
-            <thead id="sheetPreviewHead" class="bg-emerald-50 text-emerald-900 border-b border-slate-200"></thead>
-            <tbody id="sheetPreviewBody" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
   </div>
 
-  <!-- Modal genérico para editar marca / renombrar / confirmar eliminación -->
+  <!-- Modal genérico -->
   <div id="customModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl p-5 space-y-4">
       <h3 id="modalTitle" class="text-base font-bold text-slate-900"></h3>
@@ -378,18 +341,27 @@
       'Estudios Jenny'
     ];
 
-    const DEMO_STATE_KEY = 'GASTOS_DEMO_STATE_V2';
-    const DEMO_USERS_KEY = 'GASTOS_DEMO_USERS_V2';
-    const DEMO_AUDIT_KEY = 'GASTOS_DEMO_AUDIT_V2';
-    const DEMO_CONFIG_KEY = 'GASTOS_DEMO_CONFIG_V2';
-    const DEMO_SESSION_KEY = 'GASTOS_DEMO_SESSION_V2';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxdJ8CZCG8NtaVP-pdc5Yz_g74eSVpqsrNuQdvw-sRd95jLVkeBCwrvhtyN3J0hSeql/exec';
+    const SESSION_KEY = 'GASTOS_PROD_SESSION_V1';
 
-    // Coloca aquí la URL /exec de tu Web App de Google Apps Script
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxitp-ag8dAooaS9W9FoRHceTElzTNL9oaQEmUFMf1EBvKiLbBuQTTZVttQWDfqA9Pa/exec';
-
-    let state = loadDemoState();
+    let state = {
+      categorias: [...DEFAULT_CATEGORIES],
+      presupuestos: [],
+      gastos: [],
+      presupuestoMensual: 0,
+      fechaInicio: '',
+      fechaFin: ''
+    };
+    let appConfig = {
+      nombre_app: 'Control de Gastos',
+      subtitulo: 'Gestión de gastos, categorías y presupuestos'
+    };
     let currentUser = null;
-    let activeSheetTab = 'Gastos';
+
+    const fmt = (n) => 'S/ ' + (Number(n) || 0).toLocaleString('es-PE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
 
     function todayIso() {
       return new Date().toISOString().slice(0, 10);
@@ -427,26 +399,15 @@
       el.classList.remove('hidden');
     }
 
-    function getAppConfigLocal() {
-      try {
-        const raw = localStorage.getItem(DEMO_CONFIG_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.nombre_app) return parsed;
-        }
-      } catch {}
-      return { nombre_app: 'Mi Familia', subtitulo: 'Control de Gastos y Presupuestos', actualizado_en: todayIso() };
-    }
-
     function getBrandInitials(name) {
-      const words = String(name || 'MF').trim().split(/\s+/).filter(Boolean);
+      const words = String(name || 'CG').trim().split(/\s+/).filter(Boolean);
       if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-      return String(name || 'MF').slice(0, 2).toUpperCase();
+      return String(name || 'CG').slice(0, 2).toUpperCase();
     }
 
     function applyBrandUI(cfg) {
-      const name = cfg?.nombre_app || 'Mi Familia';
-      const sub = cfg?.subtitulo || 'Control de Gastos y Presupuestos';
+      const name = cfg?.nombre_app || 'Control de Gastos';
+      const sub = cfg?.subtitulo || 'Gestión de gastos, categorías y presupuestos';
       const initials = getBrandInitials(name);
       document.title = `${name} — Control de Gastos`;
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -456,88 +417,6 @@
       setTxt('headerBrandIcon', initials);
       setTxt('headerBrandName', name);
       setTxt('headerBrandSubtitle', sub);
-    }
-
-    function createInitialDemoState() {
-      const cats = sortCategoriesList(DEFAULT_CATEGORIES);
-      return {
-        categorias: cats,
-        presupuestos: cats.map(c => ({ categoria: c, presupuesto: 0, actualizado_por: 'sistema', actualizado_en: todayIso() })),
-        gastos: [],
-        presupuestoMensual: 0,
-        fechaInicio: '',
-        fechaFin: ''
-      };
-    }
-
-    function loadDemoState() {
-      try {
-        const raw = localStorage.getItem(DEMO_STATE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.categorias)) {
-            return {
-              categorias: sortCategoriesList(parsed.categorias),
-              presupuestos: Array.isArray(parsed.presupuestos) ? parsed.presupuestos : [],
-              gastos: Array.isArray(parsed.gastos) ? parsed.gastos : [],
-              presupuestoMensual: Number(parsed.presupuestoMensual) || 0,
-              fechaInicio: parsed.fechaInicio || '',
-              fechaFin: parsed.fechaFin || ''
-            };
-          }
-        }
-      } catch {}
-      return createInitialDemoState();
-    }
-
-    function saveDemoState() {
-      try {
-        localStorage.setItem(DEMO_STATE_KEY, JSON.stringify(state));
-      } catch {}
-    }
-
-    function getDemoUsers() {
-      try {
-        const raw = localStorage.getItem(DEMO_USERS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
-        }
-      } catch {}
-      const defaults = [
-        { usuario: 'admin', password: 'admin123', rol: 'admin', creado_en: todayIso() },
-        { usuario: 'gustavo', password: '', rol: '', creado_en: todayIso() },
-        { usuario: 'jenny', password: '', rol: '', creado_en: todayIso() }
-      ];
-      try { localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(defaults)); } catch {}
-      return defaults;
-    }
-
-    function getDemoAudit() {
-      try {
-        const raw = localStorage.getItem(DEMO_AUDIT_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch {}
-      return [];
-    }
-
-    function pushAudit(accion, detalle) {
-      const list = getDemoAudit();
-      list.unshift({
-        fecha_hora: `${todayIso()} ${currentTimeStr()}`,
-        usuario: currentUser?.usuario || 'sistema',
-        rol: currentUser?.rol || 'usuario',
-        accion,
-        detalle
-      });
-      try { localStorage.setItem(DEMO_AUDIT_KEY, JSON.stringify(list.slice(0, 200))); } catch {}
-    }
-
-    function hasRemoteApi() {
-      return typeof API_URL === 'string' && API_URL.trim().startsWith('https://script.google.com/');
     }
 
     async function apiGet() {
@@ -563,16 +442,16 @@
       return data;
     }
 
-    async function syncFromRemote() {
-      if (!hasRemoteApi()) return;
+    async function syncFromRemote(notify = false) {
+      const badge = document.getElementById('syncBadge');
       try {
         const data = await apiGet();
         state.categorias = sortCategoriesList(data.categorias || DEFAULT_CATEGORIES);
         state.presupuestos = (data.presupuestos || []).map(p => ({
           categoria: p.categoria,
           presupuesto: Number(p.presupuesto) || 0,
-          actualizado_por: p.actualizado_por || 'sistema',
-          actualizado_en: p.actualizado_en || todayIso()
+          actualizado_por: p.actualizado_por || '',
+          actualizado_en: p.actualizado_en || ''
         }));
         state.gastos = (data.gastos || []).map(g => ({
           id: String(g.id),
@@ -586,29 +465,30 @@
         }));
 
         if (data.config) {
-          const cfg = {
-            nombre_app: data.config.nombre_app || 'Mi Familia',
-            subtitulo: data.config.subtitulo || 'Control de Gastos y Presupuestos',
-            actualizado_en: todayIso()
+          appConfig = {
+            nombre_app: data.config.nombre_app || 'Control de Gastos',
+            subtitulo: data.config.subtitulo || 'Gestión de gastos, categorías y presupuestos'
           };
-          localStorage.setItem(DEMO_CONFIG_KEY, JSON.stringify(cfg));
-          applyBrandUI(cfg);
+          applyBrandUI(appConfig);
           state.presupuestoMensual = Number(data.config.presupuesto_mensual) || 0;
           state.fechaInicio = data.config.fecha_inicio || '';
           state.fechaFin = data.config.fecha_fin || '';
         }
 
-        saveDemoState();
+        if (badge) {
+          badge.textContent = 'Google Sheets';
+          badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+        }
         if (currentUser) renderAll();
+        if (notify) showStatus('Datos sincronizados con Google Sheets.', 'ok');
       } catch (err) {
-        if (currentUser) showStatus('Modo local activo (no se pudo sincronizar): ' + err.message, 'error');
+        if (badge) {
+          badge.textContent = 'Sin conexión';
+          badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800';
+        }
+        if (currentUser) showStatus('Error al sincronizar: ' + err.message, 'error');
       }
     }
-
-    const fmt = (n) => 'S/ ' + (Number(n) || 0).toLocaleString('es-PE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
 
     // --- AUTH ---
     async function handleLogin() {
@@ -618,60 +498,37 @@
       errBox.classList.add('hidden');
 
       if (!usuario || !password) {
-        errBox.textContent = 'Ingresa usuario y contraseña.';
+        errBox.textContent = 'Ingresa tu usuario y contraseña.';
         errBox.classList.remove('hidden');
         return;
       }
 
-      if (hasRemoteApi()) {
-        try {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'login', usuario, password })
-          });
-          const data = await res.json();
-          if (!data.ok) {
-            errBox.textContent = data.error || 'Usuario o contraseña incorrectos.';
-            errBox.classList.remove('hidden');
-            return;
-          }
-          currentUser = { usuario: data.usuario, rol: data.rol === 'admin' ? 'admin' : '', password };
-          sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(currentUser));
-          updateAuthUI();
-          await syncFromRemote();
-          renderAll();
-          showStatus(`Bienvenido, ${currentUser.usuario}.`, 'ok');
-          return;
-        } catch (err) {
-          errBox.textContent = 'Error de conexión con Google Sheets: ' + err.message;
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', usuario, password })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          errBox.textContent = data.error || 'Usuario o contraseña incorrectos.';
           errBox.classList.remove('hidden');
           return;
         }
-      }
-
-      const users = getDemoUsers();
-      const userObj = users.find(u => u.usuario.toLowerCase() === usuario.toLowerCase());
-      if (!userObj) {
-        errBox.textContent = 'Usuario no autorizado. Debe existir previamente en la hoja Usuarios.';
+        currentUser = { usuario: data.usuario, rol: data.rol === 'admin' ? 'admin' : '', password };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        updateAuthUI();
+        await syncFromRemote(false);
+        renderAll();
+        showStatus(`Bienvenido, ${currentUser.usuario}.`, 'ok');
+      } catch (err) {
+        errBox.textContent = 'Error de conexión: ' + err.message;
         errBox.classList.remove('hidden');
-        return;
+      } finally {
+        btn.disabled = false;
       }
-      if (!userObj.password) {
-        errBox.textContent = 'Este usuario aún no tiene contraseña. Usa "Crear / Activar contraseña".';
-        errBox.classList.remove('hidden');
-        return;
-      }
-      if (userObj.password !== password) {
-        errBox.textContent = 'Usuario o contraseña incorrectos (Demo: admin / admin123).';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      currentUser = { usuario: userObj.usuario, rol: userObj.rol === 'admin' ? 'admin' : '', password };
-      updateAuthUI();
-      renderAll();
-      showStatus(`Bienvenido, ${currentUser.usuario}.`, 'ok');
     }
 
     async function handleRegister() {
@@ -686,85 +543,68 @@
         return;
       }
 
-      if (hasRemoteApi()) {
-        try {
-          const res = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'register', usuario, password })
-          });
-          const data = await res.json();
-          if (!data.ok) {
-            errBox.textContent = data.error || 'No se pudo crear la contraseña.';
-            errBox.classList.remove('hidden');
-            return;
-          }
-          currentUser = { usuario: data.usuario, rol: data.rol === 'admin' ? 'admin' : '', password };
-          sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(currentUser));
-          updateAuthUI();
-          await syncFromRemote();
-          renderAll();
-          showStatus(`Contraseña creada para "${currentUser.usuario}".`, 'ok');
-          return;
-        } catch (err) {
-          errBox.textContent = 'Error de conexión con Google Sheets: ' + err.message;
+      const btn = document.getElementById('registerBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'register', usuario, password })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          errBox.textContent = data.error || 'No se pudo crear la contraseña.';
           errBox.classList.remove('hidden');
           return;
         }
-      }
-
-      const users = getDemoUsers();
-      const existing = users.find(u => u.usuario.toLowerCase() === usuario.toLowerCase());
-      if (!existing) {
-        errBox.textContent = 'Usuario no autorizado. Solo pueden crear contraseña los usuarios que existen en la hoja Usuarios.';
+        currentUser = { usuario: data.usuario, rol: data.rol === 'admin' ? 'admin' : '', password };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        updateAuthUI();
+        await syncFromRemote(false);
+        renderAll();
+        showStatus(`Contraseña activada para "${currentUser.usuario}".`, 'ok');
+      } catch (err) {
+        errBox.textContent = 'Error de conexión: ' + err.message;
         errBox.classList.remove('hidden');
-        return;
+      } finally {
+        btn.disabled = false;
       }
-      if (existing.password) {
-        errBox.textContent = 'Este usuario ya tiene contraseña registrada. Pide al admin que la borre para crear una nueva.';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      existing.password = password;
-      localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
-      currentUser = { usuario: existing.usuario, rol: existing.rol === 'admin' ? 'admin' : '', password };
-      pushAudit('CREAR_PASSWORD', `El usuario "${existing.usuario}" creó su contraseña.`);
-      updateAuthUI();
-      renderAll();
-      showStatus(`Contraseña creada para "${existing.usuario}".`, 'ok');
     }
 
-    async function resetUserPasswordAdmin(targetUsuario) {
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede restablecer contraseñas.', 'error');
-        return;
+    function openResetPasswordModal() {
+      if (!isAdmin()) return;
+      openModal(
+        'Borrar clave de usuario',
+        `
+          <p class="text-xs text-slate-500">Borra la contraseña registrada en Google Sheets para que el usuario vuelva a crearla desde el inicio.</p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de usuario</label>
+            <input id="resetTargetUserInput" type="text" placeholder="Ej. gustavo" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        `,
+        `
+          <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Cancelar</button>
+          <button type="button" onclick="confirmResetPasswordAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700">Borrar contraseña</button>
+        `
+      );
+    }
+
+    async function confirmResetPasswordAdmin() {
+      const targetUsuario = document.getElementById('resetTargetUserInput').value.trim();
+      if (!targetUsuario) return;
+      try {
+        await apiPost({ action: 'resetUserPassword', targetUsuario });
+        closeModal();
+        showStatus(`Contraseña borrada para "${targetUsuario}".`, 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'resetUserPassword', targetUsuario });
-          pushAudit('RESET_PASSWORD', `Contraseña borrada para: ${targetUsuario}`);
-          renderSheetPreview();
-          showStatus(`Contraseña borrada en Google Sheets para "${targetUsuario}".`, 'ok');
-          return;
-        } catch (err) {
-          showStatus(err.message, 'error');
-          return;
-        }
-      }
-      const users = getDemoUsers();
-      const u = users.find(x => x.usuario.toLowerCase() === targetUsuario.toLowerCase());
-      if (!u) return;
-      u.password = '';
-      localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(users));
-      pushAudit('RESET_PASSWORD', `Contraseña borrada para: ${u.usuario}`);
-      renderSheetPreview();
-      showStatus(`Contraseña borrada para "${u.usuario}". Ahora puede volver a crearla desde el inicio.`, 'ok');
     }
 
     function handleLogout() {
       currentUser = null;
-      sessionStorage.removeItem(DEMO_SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('loginPass').value = '';
       updateAuthUI();
     }
 
@@ -775,7 +615,7 @@
       const adminHint = document.getElementById('adminOnlyHint');
       const monthlySection = document.getElementById('monthlyBudgetAdminSection');
       const changeBrandBtn = document.getElementById('changeBrandBtn');
-      const resetDemoBtn = document.getElementById('resetDemoBtn');
+      const resetPassAdminBtn = document.getElementById('resetPassAdminBtn');
 
       if (currentUser) {
         loginScreen.classList.add('hidden');
@@ -790,16 +630,16 @@
           adminHint.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
           monthlySection.classList.remove('hidden');
           changeBrandBtn.classList.remove('hidden');
-          resetDemoBtn.classList.remove('hidden');
+          resetPassAdminBtn.classList.remove('hidden');
         } else {
-          badge.textContent = 'estándar';
+          badge.textContent = 'usuario';
           badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
           createBtn.disabled = true;
           adminHint.textContent = 'Solo Admin';
           adminHint.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
           monthlySection.classList.add('hidden');
           changeBrandBtn.classList.add('hidden');
-          resetDemoBtn.classList.add('hidden');
+          resetPassAdminBtn.classList.add('hidden');
         }
       } else {
         loginScreen.classList.remove('hidden');
@@ -820,24 +660,16 @@
         showStatus('La fecha de inicio no puede ser mayor a la fecha de fin.', 'error');
         return;
       }
-      state.presupuestoMensual = val;
-      state.fechaInicio = fechaInicio;
-      state.fechaFin = fechaFin;
-      saveDemoState();
-      const rangeMsg = (fechaInicio && fechaFin) ? ` del ${formatDateDMY(fechaInicio)} al ${formatDateDMY(fechaFin)}` : '';
-      pushAudit('PRESUPUESTO_MES', `Presupuesto total del mes fijado en ${fmt(val)}${rangeMsg}`);
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'setMonthlyBudget', monto: val, fechaInicio, fechaFin });
-        } catch (err) {
-          showStatus('Guardado local; error en Sheets: ' + err.message, 'error');
-        }
+      try {
+        await apiPost({ action: 'setMonthlyBudget', monto: val, fechaInicio, fechaFin });
+        await syncFromRemote(false);
+        showStatus('Presupuesto y fechas guardados en Google Sheets.', 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      renderAll();
-      showStatus(`Presupuesto del mes actualizado a ${fmt(val)}${rangeMsg}.`, 'ok');
     }
 
-    function distributeEqually() {
+    async function distributeEqually() {
       const total = Number(state.presupuestoMensual) || 0;
       const cats = state.categorias;
       if (!total || !cats.length) {
@@ -846,25 +678,23 @@
       }
       const perCat = Math.floor((total / cats.length) * 100) / 100;
       const remainder = Math.round((total - perCat * cats.length) * 100) / 100;
-
-      state.presupuestos = cats.map((cat, i) => {
-        const extra = i === 0 ? remainder : 0;
-        return {
-          categoria: cat,
-          presupuesto: Number((perCat + extra).toFixed(2)),
-          actualizado_por: currentUser?.usuario || 'sistema',
-          actualizado_en: todayIso()
-        };
-      });
-      saveDemoState();
-      pushAudit('REPARTIR_IGUAL', `Se repartieron ${fmt(total)} entre ${cats.length} categorías.`);
-      renderAll();
-      showStatus('Presupuesto repartido en partes iguales.', 'ok');
+      try {
+        for (let i = 0; i < cats.length; i++) {
+          const amount = Number((perCat + (i === 0 ? remainder : 0)).toFixed(2));
+          await apiPost({ action: 'setBudget', categoria: cats[i], presupuesto: amount });
+        }
+        await syncFromRemote(false);
+        showStatus('Presupuesto repartido en partes iguales.', 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
     }
 
-    function distributeRemaining() {
+    async function distributeRemaining() {
       const total = Number(state.presupuestoMensual) || 0;
-      const assigned = state.presupuestos.reduce((sum, p) => sum + (Number(p.presupuesto) || 0), 0);
+      const budgetMap = {};
+      state.presupuestos.forEach(p => budgetMap[p.categoria] = Number(p.presupuesto) || 0);
+      const assigned = state.categorias.reduce((s, c) => s + (budgetMap[c] || 0), 0);
       const remaining = Number((total - assigned).toFixed(2));
       const cats = state.categorias;
       if (remaining <= 0 || !cats.length) {
@@ -873,22 +703,17 @@
       }
       const perCat = Math.floor((remaining / cats.length) * 100) / 100;
       const rem = Math.round((remaining - perCat * cats.length) * 100) / 100;
-
-      cats.forEach((cat, i) => {
-        const extra = i === 0 ? rem : 0;
-        let p = state.presupuestos.find(x => x.categoria === cat);
-        if (!p) {
-          p = { categoria: cat, presupuesto: 0, actualizado_por: currentUser?.usuario || 'sistema', actualizado_en: todayIso() };
-          state.presupuestos.push(p);
+      try {
+        for (let i = 0; i < cats.length; i++) {
+          const current = budgetMap[cats[i]] || 0;
+          const amount = Number((current + perCat + (i === 0 ? rem : 0)).toFixed(2));
+          await apiPost({ action: 'setBudget', categoria: cats[i], presupuesto: amount });
         }
-        p.presupuesto = Number((p.presupuesto + perCat + extra).toFixed(2));
-        p.actualizado_por = currentUser?.usuario || 'sistema';
-        p.actualizado_en = todayIso();
-      });
-      saveDemoState();
-      pushAudit('REPARTIR_PENDIENTE', `Se repartió saldo pendiente de ${fmt(remaining)}.`);
-      renderAll();
-      showStatus('Saldo pendiente distribuido entre las categorías.', 'ok');
+        await syncFromRemote(false);
+        showStatus('Saldo pendiente distribuido entre las categorías.', 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
+      }
     }
 
     // --- RENDER ---
@@ -933,8 +758,7 @@
       expDateInput.min = state.fechaInicio || '';
       expDateInput.max = state.fechaFin || '';
       if (!document.getElementById('expenseId').value) {
-        const today = todayIso();
-        let defaultDate = today;
+        let defaultDate = todayIso();
         if (state.fechaInicio && defaultDate < state.fechaInicio) defaultDate = state.fechaInicio;
         if (state.fechaFin && defaultDate > state.fechaFin) defaultDate = state.fechaFin;
         expDateInput.value = defaultDate;
@@ -1019,7 +843,6 @@
       footBal.className = 'py-3 px-3 text-right ' + (sumBalance < 0 ? 'text-rose-700' : 'text-emerald-700');
 
       renderExpenses();
-      renderSheetPreview();
     }
 
     function renderCategorySelects() {
@@ -1050,9 +873,7 @@
 
     function renderExpenses() {
       const list = getFilteredExpenses();
-
-      const countBadge = document.getElementById('expensesCountBadge');
-      if (countBadge) countBadge.textContent = list.length;
+      document.getElementById('expensesCountBadge').textContent = list.length;
 
       document.getElementById('expensesBody').innerHTML = list.length ? list.map(g => `
         <tr class="hover:bg-slate-50/70 transition">
@@ -1085,9 +906,7 @@
         return;
       }
 
-      const cfg = getAppConfigLocal();
       const totalGastado = list.reduce((s, g) => s + (Number(g.monto) || 0), 0);
-
       const expenseRowsHtml = list.map(g => `
         <tr>
           <td>${escapeHtml(g.fecha)}</td>
@@ -1133,17 +952,12 @@
           </style>
         </head>
         <body>
-          <div class="title">${escapeHtml(cfg.nombre_app)} — Reporte de Gastos</div>
+          <div class="title">${escapeHtml(appConfig.nombre_app)} — Reporte de Gastos</div>
           <div class="meta">Vigencia: ${escapeHtml(formatDateDMY(state.fechaInicio) || '—')} al ${escapeHtml(formatDateDMY(state.fechaFin) || '—')} · Generado: ${escapeHtml(todayIso())}</div>
           <table>
             <thead>
               <tr>
-                <th>Fecha</th>
-                <th>Hora</th>
-                <th>Categoría</th>
-                <th>Observaciones</th>
-                <th>Usuario</th>
-                <th>Monto (S/)</th>
+                <th>Fecha</th><th>Hora</th><th>Categoría</th><th>Observaciones</th><th>Usuario</th><th>Monto (S/)</th>
               </tr>
             </thead>
             <tbody>${expenseRowsHtml}</tbody>
@@ -1154,17 +968,11 @@
               </tr>
             </tfoot>
           </table>
-
           <br />
           <div class="title">Resumen de Presupuesto y Saldo por Categoría</div>
           <table>
             <thead>
-              <tr>
-                <th>Categoría</th>
-                <th>Presupuesto (S/)</th>
-                <th>Gastado (S/)</th>
-                <th>Saldo (S/)</th>
-              </tr>
+              <tr><th>Categoría</th><th>Presupuesto (S/)</th><th>Gastado (S/)</th><th>Saldo (S/)</th></tr>
             </thead>
             <tbody>${budgetRowsHtml}</tbody>
           </table>
@@ -1181,7 +989,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showStatus('Archivo Excel (.xls) descargado correctamente.', 'ok');
+      showStatus('Archivo Excel (.xls) descargado.', 'ok');
     }
 
     // --- GASTOS CRUD ---
@@ -1204,53 +1012,19 @@
       const observaciones = document.getElementById('expenseNotes').value.trim();
       const hora = currentTimeStr();
 
-      if (id) {
-        const g = state.gastos.find(x => x.id === id);
-        if (g) {
-          g.fecha = fecha;
-          g.categoria = categoria;
-          g.monto = monto;
-          g.observaciones = observaciones;
-          g.usuario = currentUser?.usuario || 'sistema';
-          g.actualizado_en = todayIso();
-          pushAudit('EDITAR_GASTO', `${categoria} — ${fmt(monto)} (${observaciones})`);
+      try {
+        if (id) {
+          await apiPost({ action: 'updateExpense', id, fecha, hora, categoria, monto, observaciones });
+          showStatus('Gasto actualizado.', 'ok');
+        } else {
+          await apiPost({ action: 'addExpense', fecha, hora, categoria, monto, observaciones });
+          showStatus('Gasto registrado.', 'ok');
         }
-        if (hasRemoteApi()) {
-          try {
-            await apiPost({ action: 'updateExpense', id, fecha, hora, categoria, monto, observaciones });
-            await syncFromRemote();
-          } catch (err) {
-            showStatus('Error al actualizar en Sheets: ' + err.message, 'error');
-          }
-        }
-        showStatus('Gasto actualizado.', 'ok');
-      } else {
-        const newId = 'EXP-' + Date.now();
-        state.gastos.push({
-          id: newId,
-          fecha,
-          hora,
-          categoria,
-          monto,
-          observaciones,
-          usuario: currentUser?.usuario || 'sistema',
-          actualizado_en: todayIso()
-        });
-        pushAudit('CREAR_GASTO', `${categoria} — ${fmt(monto)} (${observaciones})`);
-        if (hasRemoteApi()) {
-          try {
-            await apiPost({ action: 'addExpense', fecha, hora, categoria, monto, observaciones });
-            await syncFromRemote();
-          } catch (err) {
-            showStatus('Error al guardar en Sheets: ' + err.message, 'error');
-          }
-        }
-        showStatus('Gasto registrado.', 'ok');
+        resetExpenseForm();
+        await syncFromRemote(false);
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-
-      saveDemoState();
-      resetExpenseForm();
-      renderAll();
     }
 
     function startEditExpense(id) {
@@ -1294,21 +1068,14 @@
     }
 
     async function confirmDeleteExpense(id) {
-      const g = state.gastos.find(x => x.id === id);
-      state.gastos = state.gastos.filter(x => x.id !== id);
-      if (g) pushAudit('ELIMINAR_GASTO', `${g.categoria} — ${fmt(g.monto)}`);
-      saveDemoState();
-      closeModal();
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'deleteExpense', id });
-          await syncFromRemote();
-        } catch (err) {
-          showStatus('Error al eliminar en Sheets: ' + err.message, 'error');
-        }
+      try {
+        await apiPost({ action: 'deleteExpense', id });
+        closeModal();
+        await syncFromRemote(false);
+        showStatus('Gasto eliminado.', 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      renderAll();
-      showStatus('Gasto eliminado.', 'ok');
     }
 
     // --- CATEGORÍAS & PRESUPUESTOS ---
@@ -1321,62 +1088,30 @@
       const nombre = document.getElementById('newCategoryName').value.trim();
       const presupuesto = Math.max(0, Number(document.getElementById('newCategoryBudget').value) || 0);
       if (!nombre) return;
-      if (state.categorias.some(c => c.toLowerCase() === nombre.toLowerCase())) {
-        showStatus('Esa categoría ya existe.', 'error');
-        return;
+      try {
+        await apiPost({ action: 'addCategory', nombre, presupuesto });
+        document.getElementById('newCategoryName').value = '';
+        document.getElementById('newCategoryBudget').value = '0';
+        await syncFromRemote(false);
+        showStatus(`Categoría "${nombre}" creada.`, 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      state.categorias.push(nombre);
-      state.presupuestos.push({
-        categoria: nombre,
-        presupuesto,
-        actualizado_por: currentUser.usuario,
-        actualizado_en: todayIso()
-      });
-      pushAudit('CREAR_CATEGORIA', `${nombre} (Presupuesto: ${fmt(presupuesto)})`);
-      saveDemoState();
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'addCategory', nombre, presupuesto });
-          await syncFromRemote();
-        } catch (err) {
-          showStatus('Error al crear en Sheets: ' + err.message, 'error');
-        }
-      }
-      document.getElementById('newCategoryName').value = '';
-      document.getElementById('newCategoryBudget').value = '0';
-      renderAll();
-      showStatus(`Categoría "${nombre}" creada.`, 'ok');
     }
 
     async function saveBudget(categoria, inputId) {
       const val = Math.max(0, Number(document.getElementById(inputId).value) || 0);
-      let row = state.presupuestos.find(p => p.categoria === categoria);
-      if (!row) {
-        row = { categoria, presupuesto: val, actualizado_por: currentUser?.usuario || 'sistema', actualizado_en: todayIso() };
-        state.presupuestos.push(row);
-      } else {
-        row.presupuesto = val;
-        row.actualizado_por = currentUser?.usuario || 'sistema';
-        row.actualizado_en = todayIso();
+      try {
+        await apiPost({ action: 'setBudget', categoria, presupuesto: val });
+        await syncFromRemote(false);
+        showStatus(`Presupuesto actualizado para ${categoria}.`, 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      pushAudit('EDITAR_PRESUPUESTO', `${categoria}: ${fmt(val)}`);
-      saveDemoState();
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'setBudget', categoria, presupuesto: val });
-        } catch (err) {
-          showStatus('Error al guardar presupuesto en Sheets: ' + err.message, 'error');
-        }
-      }
-      renderAll();
-      showStatus(`Presupuesto actualizado para ${categoria}.`, 'ok');
     }
 
     function openRenameModal(oldName) {
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede renombrar categorías.', 'error');
-        return;
-      }
+      if (!isAdmin()) return;
       openModal(
         'Renombrar categoría',
         `
@@ -1395,29 +1130,18 @@
     async function confirmRenameCategory(oldName) {
       const newName = document.getElementById('renameInput').value.trim();
       if (!newName || newName === oldName) return closeModal();
-      state.categorias = state.categorias.map(c => c === oldName ? newName : c);
-      state.presupuestos.forEach(p => { if (p.categoria === oldName) p.categoria = newName; });
-      state.gastos.forEach(g => { if (g.categoria === oldName) g.categoria = newName; });
-      pushAudit('EDITAR_CATEGORIA', `${oldName} → ${newName}`);
-      saveDemoState();
-      closeModal();
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'renameCategory', oldName, newName });
-          await syncFromRemote();
-        } catch (err) {
-          showStatus('Error al renombrar en Sheets: ' + err.message, 'error');
-        }
+      try {
+        await apiPost({ action: 'renameCategory', oldName, newName });
+        closeModal();
+        await syncFromRemote(false);
+        showStatus(`Categoría renombrada a "${newName}".`, 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      renderAll();
-      showStatus(`Categoría renombrada a "${newName}".`, 'ok');
     }
 
     function openDeleteCategoryModal(name) {
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede eliminar categorías.', 'error');
-        return;
-      }
+      if (!isAdmin()) return;
       openModal(
         'Eliminar categoría',
         `<p>¿Deseas eliminar la categoría <strong>${escapeHtml(name)}</strong> y su presupuesto asignado?</p>`,
@@ -1429,40 +1153,28 @@
     }
 
     async function confirmDeleteCategory(name) {
-      state.categorias = state.categorias.filter(c => c !== name);
-      state.presupuestos = state.presupuestos.filter(p => p.categoria !== name);
-      pushAudit('ELIMINAR_CATEGORIA', name);
-      saveDemoState();
-      closeModal();
-      if (hasRemoteApi()) {
-        try {
-          await apiPost({ action: 'deleteCategory', nombre: name });
-          await syncFromRemote();
-        } catch (err) {
-          showStatus('Error al eliminar en Sheets: ' + err.message, 'error');
-        }
+      try {
+        await apiPost({ action: 'deleteCategory', nombre: name });
+        closeModal();
+        await syncFromRemote(false);
+        showStatus(`Categoría "${name}" eliminada.`, 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      renderAll();
-      showStatus(`Categoría "${name}" eliminada.`, 'ok');
     }
 
-    // --- MARCA / CONFIGURACIÓN ---
     function openBrandModal() {
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede cambiar el nombre de la app.', 'error');
-        return;
-      }
-      const cfg = getAppConfigLocal();
+      if (!isAdmin()) return;
       openModal(
         'Nombre e ícono de la App',
         `
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre (Familia / Negocio)</label>
-            <input id="brandNameInput" type="text" value="${escapeHtml(cfg.nombre_app)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <input id="brandNameInput" type="text" value="${escapeHtml(appConfig.nombre_app)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Subtítulo</label>
-            <input id="brandSubInput" type="text" value="${escapeHtml(cfg.subtitulo)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <input id="brandSubInput" type="text" value="${escapeHtml(appConfig.subtitulo)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
           </div>
         `,
         `
@@ -1472,92 +1184,17 @@
       );
     }
 
-    function saveBrandModal() {
-      const nombre_app = document.getElementById('brandNameInput').value.trim() || 'Mi Familia';
-      const subtitulo = document.getElementById('brandSubInput').value.trim() || 'Control de Gastos y Presupuestos';
-      const cfg = { nombre_app, subtitulo, actualizado_en: todayIso() };
-      localStorage.setItem(DEMO_CONFIG_KEY, JSON.stringify(cfg));
-      applyBrandUI(cfg);
-      pushAudit('CONFIG_APP', `Marca actualizada a "${nombre_app}"`);
-      closeModal();
-      renderSheetPreview();
-      showStatus('Nombre e ícono actualizados.', 'ok');
-    }
-
-    // --- RESETEAR A CERO ---
-    function resetDemoData() {
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede poner en cero el sistema.', 'error');
-        return;
+    async function saveBrandModal() {
+      const nombre_app = document.getElementById('brandNameInput').value.trim() || 'Control de Gastos';
+      const subtitulo = document.getElementById('brandSubInput').value.trim() || 'Gestión de gastos, categorías y presupuestos';
+      try {
+        await apiPost({ action: 'setBrandConfig', nombre_app, subtitulo });
+        closeModal();
+        await syncFromRemote(false);
+        showStatus('Nombre e ícono actualizados en Google Sheets.', 'ok');
+      } catch (err) {
+        showStatus(err.message, 'error');
       }
-      state = createInitialDemoState();
-      saveDemoState();
-      pushAudit('LIMPIAR_DEMO', 'Todos los montos y gastos se pusieron en cero.');
-      renderAll();
-      showStatus('Demo puesta en cero (S/ 0.00).', 'ok');
-    }
-
-    // --- VISTA PREVIA EXCEL / GOOGLE SHEETS ---
-    function selectSheetTab(tabName) {
-      activeSheetTab = tabName;
-      document.querySelectorAll('[data-sheet-tab]').forEach(btn => {
-        const active = btn.getAttribute('data-sheet-tab') === tabName;
-        btn.className = active
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-emerald-700 text-white border-emerald-700'
-          : 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
-      });
-      renderSheetPreview();
-    }
-
-    function renderSheetPreview() {
-      const head = document.getElementById('sheetPreviewHead');
-      const body = document.getElementById('sheetPreviewBody');
-      let headers = [];
-      let rows = [];
-
-      if (activeSheetTab === 'Gastos') {
-        headers = ['id', 'fecha', 'hora', 'categoria', 'monto', 'observaciones', 'usuario', 'actualizado_en'];
-        rows = state.gastos.map(g => [g.id, g.fecha, g.hora || '', g.categoria, g.monto.toFixed(2), g.observaciones, g.usuario, g.actualizado_en]);
-      } else if (activeSheetTab === 'Presupuestos') {
-        headers = ['categoria', 'presupuesto', 'actualizado_por', 'actualizado_en'];
-        rows = [...state.presupuestos]
-          .sort((a, b) => String(a.categoria).localeCompare(String(b.categoria), 'es', { sensitivity: 'base' }))
-          .map(p => [p.categoria, Number(p.presupuesto || 0).toFixed(2), p.actualizado_por || 'sistema', p.actualizado_en || todayIso()]);
-      } else if (activeSheetTab === 'Categorias') {
-        headers = ['nombre', 'creado_por', 'creado_en'];
-        rows = sortCategoriesList(state.categorias).map(c => [c, 'admin', todayIso()]);
-      } else if (activeSheetTab === 'Usuarios') {
-        headers = isAdmin()
-          ? ['usuario', 'password_hash', 'rol', 'creado_en', 'accion']
-          : ['usuario', 'password_hash', 'rol', 'creado_en'];
-        rows = getDemoUsers().map(u => {
-          const base = [u.usuario, u.password ? 'sha256•••' : '(sin contraseña)', u.rol || '(vacío)', u.creado_en || todayIso()];
-          if (isAdmin()) {
-            base.push(u.password
-              ? `<button type="button" onclick="resetUserPasswordAdmin('${escapeJs(u.usuario)}')" class="text-rose-600 hover:underline font-semibold">Borrar contraseña</button>`
-              : '<span class="text-amber-600 font-medium">Pendiente de crear</span>');
-          }
-          return base;
-        });
-      } else if (activeSheetTab === 'Auditoria') {
-        headers = ['fecha_hora', 'usuario', 'rol', 'accion', 'detalle'];
-        rows = getDemoAudit().map(a => [a.fecha_hora, a.usuario, a.rol, a.accion, a.detalle]);
-      } else if (activeSheetTab === 'Configuracion') {
-        const cfg = getAppConfigLocal();
-        headers = ['clave', 'valor', 'actualizado_en'];
-        rows = [
-          ['nombre_app', cfg.nombre_app, cfg.actualizado_en || todayIso()],
-          ['subtitulo', cfg.subtitulo, cfg.actualizado_en || todayIso()],
-          ['presupuesto_mensual', Number(state.presupuestoMensual || 0).toFixed(2), todayIso()],
-          ['fecha_inicio', state.fechaInicio || '', todayIso()],
-          ['fecha_fin', state.fechaFin || '', todayIso()]
-        ];
-      }
-
-      head.innerHTML = `<tr>${headers.map(h => `<th class="px-3 py-2 font-semibold whitespace-nowrap border-r border-slate-200 last:border-r-0">${escapeHtml(h)}</th>`).join('')}</tr>`;
-      body.innerHTML = rows.length
-        ? rows.map(r => `<tr>${r.map((v, i) => `<td class="px-3 py-2 whitespace-nowrap border-r border-slate-100 last:border-r-0 text-slate-700">${activeSheetTab === 'Usuarios' && isAdmin() && i === 4 ? v : escapeHtml(v)}</td>`).join('')}</tr>`).join('')
-        : `<tr><td colspan="${headers.length}" class="px-3 py-5 text-center text-slate-400">Sin filas en la hoja "${activeSheetTab}".</td></tr>`;
     }
 
     // --- MODAL ---
@@ -1572,7 +1209,6 @@
       document.getElementById('customModal').classList.add('hidden');
     }
 
-    // --- UTILIDADES ---
     function escapeHtml(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
@@ -1581,16 +1217,13 @@
     }
 
     // Inicialización
-    applyBrandUI(getAppConfigLocal());
     resetExpenseForm();
     try {
-      const savedSession = sessionStorage.getItem(DEMO_SESSION_KEY);
+      const savedSession = sessionStorage.getItem(SESSION_KEY);
       if (savedSession) currentUser = JSON.parse(savedSession);
     } catch {}
     updateAuthUI();
-    if (hasRemoteApi()) {
-      syncFromRemote();
-    }
+    syncFromRemote(false);
   </script>
 </body>
 </html>
