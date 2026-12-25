@@ -60,18 +60,6 @@
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h1 id="headerBrandName" class="text-lg sm:text-2xl font-extrabold text-slate-900">Control de Gastos</h1>
-              <span id="syncBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                Conectado
-              </span>
-            </div>
-            <p id="headerBrandSubtitle" class="text-xs sm:text-sm text-slate-500">
-              Gestión de gastos del hogar
-            </p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
           <!-- Selector y creación de familia (SOLO ADMIN PRINCIPAL / PREMIUM) -->
           <div id="premiumFamilyBar" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
             <span class="text-[11px] font-bold text-amber-800">Familia:</span>
@@ -314,7 +302,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyBbEl000P0PrwkAyJ1QH_5SUEB_dSwDyHpzYN_B9w0dhF85gpxGfLpnpBB7xhkCjb0/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwHegWawNU1RFiZ9kcy_n5YcWUNy-fzCzZGKjxNkvWVlLCOnQ6N2vuZ2rLFXBpjUiEP/exec';
     const SESSION_KEY = 'control_gastos_session_v4';
 
     let state = {
@@ -465,7 +453,9 @@
             monto: Number(g.monto) || 0,
             observaciones: String(g.observaciones || ''),
             usuario: String(g.usuario || ''),
-            actualizado_en: String(g.actualizado_en || '')
+            actualizado_en: String(g.actualizado_en || ''),
+            familia_id: String(g.familia_id || activeFamilyId),
+            familia_nombre: String(g.familia_nombre || '')
           };
         });
 
@@ -501,9 +491,13 @@
       if (!bar || !sel) return;
       if (isPremium()) {
         bar.classList.remove('hidden');
-        sel.innerHTML = availableFamilies.map(f =>
-          `<option value="${escapeHtml(f.familia_id)}" ${f.familia_id === activeFamilyId ? 'selected' : ''}>${escapeHtml(f.nombre_familia)}</option>`
-        ).join('');
+        const options = [
+          `<option value="TODAS" ${activeFamilyId === 'TODAS' ? 'selected' : ''}>Todas las familias (Consolidado)</option>`,
+          ...availableFamilies.map(f =>
+            `<option value="${escapeHtml(f.familia_id)}" ${f.familia_id === activeFamilyId ? 'selected' : ''}>${escapeHtml(f.nombre_familia)}</option>`
+          )
+        ];
+        sel.innerHTML = options.join('');
       } else {
         bar.classList.add('hidden');
       }
@@ -667,7 +661,7 @@
         };
         availableFamilies = Array.isArray(data.familias) ? data.familias : [];
         activeFamilyId = currentUser.rol === 'premium'
-          ? (availableFamilies[0]?.familia_id || 'FAMILIA_PRINCIPAL')
+          ? 'TODAS'
           : currentUser.familia_id;
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
         updateAuthUI();
@@ -1059,7 +1053,10 @@
         <tr class="hover:bg-slate-50/70 transition">
           <td class="py-2.5 pr-3 whitespace-nowrap font-medium text-slate-700">${escapeHtml(formatDateDMY(g.fecha) || g.fecha_dmy || g.fecha)}</td>
           <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(g.hora || '—')}</td>
-          <td class="py-2.5 px-3 font-medium whitespace-nowrap">${escapeHtml(g.categoria)}</td>
+          <td class="py-2.5 px-3 font-medium whitespace-nowrap">
+            ${escapeHtml(g.categoria)}
+            ${activeFamilyId === 'TODAS' && g.familia_nombre ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">${escapeHtml(g.familia_nombre)}</span>` : ''}
+          </td>
           <td class="py-2.5 px-3 text-slate-600">${escapeHtml(g.observaciones || '—')}</td>
           <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(g.usuario || '')}</td>
           <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">${fmt(g.monto)}</td>
