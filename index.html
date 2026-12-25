@@ -24,7 +24,7 @@
         <div id="loginBrandIcon" class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center text-2xl font-bold shadow-lg tracking-wide">
           CG
         </div>
-        <h1 id="loginBrandName" class="text-xl font-bold text-slate-900">Presupuesto Familiar</h1>
+        <h1 id="loginBrandName" class="text-xl font-bold text-slate-900">Control de Gastos</h1>
         <p id="loginBrandSubtitle" class="text-xs text-slate-500">Acceso seguro por usuario</p>
       </div>
 
@@ -364,18 +364,51 @@
     });
 
     function todayIso() {
-      return new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function currentTimeStr() {
       return new Date().toTimeString().slice(0, 8);
     }
 
-    function formatDateDMY(iso) {
+    function normalizeIsoDate(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const y = val.getFullYear();
+        const m = String(val.getMonth() + 1).padStart(2, '0');
+        const d = String(val.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      const s = String(val).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+
+      const dmyMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+      }
+
+      // Limpia sufijos como "(hora estándar de Perú)" para que Date.parse funcione en todos los navegadores
+      const cleaned = s.replace(/\s*\([^)]*\)\s*$/, '');
+      const parsed = new Date(cleaned);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      return '';
+    }
+
+    function formatDateDMY(val) {
+      const iso = normalizeIsoDate(val);
       if (!iso) return '';
-      const parts = String(iso).slice(0, 10).split('-');
-      if (parts.length !== 3) return iso;
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
     }
 
     function sortCategoriesList(list) {
@@ -471,8 +504,8 @@
           };
           applyBrandUI(appConfig);
           state.presupuestoMensual = Number(data.config.presupuesto_mensual) || 0;
-          state.fechaInicio = data.config.fecha_inicio || '';
-          state.fechaFin = data.config.fecha_fin || '';
+          state.fechaInicio = normalizeIsoDate(data.config.fecha_inicio);
+          state.fechaFin = normalizeIsoDate(data.config.fecha_fin);
         }
 
         if (badge) {
@@ -725,30 +758,37 @@
 
       const periodEl = document.getElementById('budgetPeriodText');
       const daysBadge = document.getElementById('budgetDaysLeftBadge');
-      if (state.fechaInicio && state.fechaFin) {
-        periodEl.textContent = `Presupuesto del ${formatDateDMY(state.fechaInicio)} al ${formatDateDMY(state.fechaFin)}`;
-      } else if (state.fechaInicio) {
-        periodEl.textContent = `Presupuesto desde el ${formatDateDMY(state.fechaInicio)}`;
-      } else if (state.fechaFin) {
-        periodEl.textContent = `Presupuesto hasta el ${formatDateDMY(state.fechaFin)}`;
+      const inicioIso = normalizeIsoDate(state.fechaInicio);
+      const finIso = normalizeIsoDate(state.fechaFin);
+
+      if (inicioIso && finIso) {
+        periodEl.textContent = `Presupuesto del ${formatDateDMY(inicioIso)} al ${formatDateDMY(finIso)}`;
+      } else if (inicioIso) {
+        periodEl.textContent = `Presupuesto desde el ${formatDateDMY(inicioIso)}`;
+      } else if (finIso) {
+        periodEl.textContent = `Presupuesto hasta el ${formatDateDMY(finIso)}`;
       } else {
         periodEl.textContent = 'Presupuesto sin rango de fechas asignado';
       }
 
-      if (state.fechaFin) {
+      if (finIso) {
         const today = new Date(todayIso() + 'T00:00:00');
-        const end = new Date(state.fechaFin + 'T00:00:00');
+        const end = new Date(finIso + 'T00:00:00');
         const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
-        daysBadge.classList.remove('hidden');
-        if (diffDays > 0) {
-          daysBadge.textContent = `${diffDays} día${diffDays === 1 ? '' : 's'} pendiente${diffDays === 1 ? '' : 's'}`;
-          daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white';
-        } else if (diffDays === 0) {
-          daysBadge.textContent = 'Último día';
-          daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white';
+        if (!Number.isNaN(diffDays)) {
+          daysBadge.classList.remove('hidden');
+          if (diffDays > 0) {
+            daysBadge.textContent = `${diffDays} día${diffDays === 1 ? '' : 's'} pendiente${diffDays === 1 ? '' : 's'}`;
+            daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white';
+          } else if (diffDays === 0) {
+            daysBadge.textContent = 'Último día';
+            daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white';
+          } else {
+            daysBadge.textContent = `Finalizado hace ${Math.abs(diffDays)} día${Math.abs(diffDays) === 1 ? '' : 's'}`;
+            daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white';
+          }
         } else {
-          daysBadge.textContent = `Finalizado hace ${Math.abs(diffDays)} día${Math.abs(diffDays) === 1 ? '' : 's'}`;
-          daysBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white';
+          daysBadge.classList.add('hidden');
         }
       } else {
         daysBadge.classList.add('hidden');
