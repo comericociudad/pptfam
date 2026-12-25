@@ -60,6 +60,14 @@
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
+              <h1 id="headerBrandName" class="text-lg sm:text-xl font-extrabold text-slate-900">Control de Gastos</h1>
+              <span id="syncBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">En espera</span>
+            </div>
+            <p id="headerBrandSubtitle" class="text-xs text-slate-500">Gestión de gastos del hogar</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Selector y creación de familia (SOLO ADMIN PRINCIPAL / PREMIUM) -->
           <div id="premiumFamilyBar" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5">
             <span class="text-[11px] font-bold text-amber-800">Familia:</span>
@@ -302,7 +310,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycby2zUKneiK3sVeFusYVrbpEWoneues4ysgWAnbqAAOVDEmoCEB4hJ0JYktprLjh0JqM/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw0D4-LL38C3FiWagknt7TWkBhaLFzkqCojs4y1P6TohM2dzJ4rRzfi5N7stujYPI7N/exec';
     const SESSION_KEY = 'control_gastos_session_v4';
 
     let state = {
@@ -1046,10 +1054,18 @@
 
     function renderExpenses() {
       const list = getFilteredExpenses();
+      const admin = isJefeHogar();
       const countEl = document.getElementById('historyCountLabel');
       if (countEl) countEl.textContent = `Mostrando ${list.length} movimiento${list.length === 1 ? '' : 's'}`;
 
-      document.getElementById('expensesBody').innerHTML = list.length ? list.map(g => `
+      document.getElementById('expensesBody').innerHTML = list.length ? list.map(g => {
+        const actionsHtml = admin
+          ? `
+            <button type="button" onclick="startEditExpense('${escapeJs(g.id)}')" class="text-teal-700 hover:underline text-xs font-medium">Editar</button>
+            <button type="button" onclick="deleteExpense('${escapeJs(g.id)}')" class="text-rose-600 hover:underline text-xs font-medium">Eliminar</button>
+          `
+          : `<span class="text-[11px] text-slate-400">Solo lectura</span>`;
+        return `
         <tr class="hover:bg-slate-50/70 transition">
           <td class="py-2.5 pr-3 whitespace-nowrap font-medium text-slate-700">${escapeHtml(formatDateDMY(g.fecha) || g.fecha_dmy || g.fecha)}</td>
           <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(g.hora || '—')}</td>
@@ -1060,12 +1076,10 @@
           <td class="py-2.5 px-3 text-slate-600">${escapeHtml(g.observaciones || '—')}</td>
           <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(g.usuario || '')}</td>
           <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap">${fmt(g.monto)}</td>
-          <td class="py-2.5 pl-3 text-right whitespace-nowrap space-x-2">
-            <button type="button" onclick="startEditExpense('${escapeJs(g.id)}')" class="text-teal-700 hover:underline text-xs font-medium">Editar</button>
-            <button type="button" onclick="deleteExpense('${escapeJs(g.id)}')" class="text-rose-600 hover:underline text-xs font-medium">Eliminar</button>
-          </td>
+          <td class="py-2.5 pl-3 text-right whitespace-nowrap space-x-2">${actionsHtml}</td>
         </tr>
-      `).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Sin gastos que coincidan con la búsqueda.</td></tr>`;
+      `;
+      }).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Sin gastos que coincidan con la búsqueda.</td></tr>`;
     }
 
     function exportExpensesExcel() {
@@ -1262,12 +1276,35 @@
         showStatus('Primero crea al menos una categoría.', 'error');
         return;
       }
+      if (id && !isJefeHogar()) {
+        showStatus('Solo el Jefe de Hogar puede editar gastos.', 'error');
+        return;
+      }
       if (state.fechaInicio && fecha < state.fechaInicio) {
         showStatus(`No se puede registrar un gasto antes del ${formatDateDMY(state.fechaInicio)}.`, 'error');
         return;
       }
       if (state.fechaFin && fecha > state.fechaFin) {
         showStatus(`No se puede registrar un gasto después del ${formatDateDMY(state.fechaFin)}.`, 'error');
+        return;
+      }
+
+      // Validar presupuesto de la categoría y presupuesto total del mes
+      const budgetMap = getBudgetMap();
+      const catBudget = budgetMap.get(categoria) || 0;
+      const otherExpenses = id ? state.gastos.filter(g => g.id !== id) : state.gastos;
+      const catSpent = otherExpenses
+        .filter(g => g.categoria === categoria)
+        .reduce((sum, g) => sum + (Number(g.monto) || 0), 0);
+      if (catBudget > 0 && (catSpent + monto) > catBudget + 0.0001) {
+        showStatus(`No se puede registrar: "${categoria}" superaría su presupuesto (${fmt(catBudget)}). Disponible: ${fmt(Math.max(0, catBudget - catSpent))}.`, 'error');
+        return;
+      }
+
+      const monthlyBudget = Number(state.presupuestoMensual) || 0;
+      const totalSpent = otherExpenses.reduce((sum, g) => sum + (Number(g.monto) || 0), 0);
+      if (monthlyBudget > 0 && (totalSpent + monto) > monthlyBudget + 0.0001) {
+        showStatus(`No se puede registrar: el total gastado superaría el presupuesto del mes (${fmt(monthlyBudget)}). Disponible: ${fmt(Math.max(0, monthlyBudget - totalSpent))}.`, 'error');
         return;
       }
 
@@ -1352,6 +1389,18 @@
       const nombre = document.getElementById('newCatName').value.trim();
       const presupuesto = Number(document.getElementById('newCatBudget').value) || 0;
       if (!nombre) return;
+
+      const monthlyBudget = Number(state.presupuestoMensual) || 0;
+      if (monthlyBudget > 0 && presupuesto > 0) {
+        const assignedOther = state.presupuestos
+          .filter(p => p.categoria.toLowerCase() !== nombre.toLowerCase())
+          .reduce((sum, p) => sum + (Number(p.presupuesto) || 0), 0);
+        if ((assignedOther + presupuesto) > monthlyBudget + 0.0001) {
+          showStatus(`No se puede crear: "${nombre}" superaría el presupuesto general del mes (${fmt(monthlyBudget)}). Disponible por asignar: ${fmt(Math.max(0, monthlyBudget - assignedOther))}.`, 'error');
+          return;
+        }
+      }
+
       try {
         await apiPost({ action: 'addCategory', nombre, presupuesto });
         if (!state.categorias.some(c => c.toLowerCase() === nombre.toLowerCase())) {
@@ -1371,6 +1420,17 @@
 
     async function updateCategoryBudget(categoria, val) {
       const num = Number(val) || 0;
+      const monthlyBudget = Number(state.presupuestoMensual) || 0;
+      if (monthlyBudget > 0) {
+        const assignedOther = state.presupuestos
+          .filter(p => p.categoria !== categoria)
+          .reduce((sum, p) => sum + (Number(p.presupuesto) || 0), 0);
+        if ((assignedOther + num) > monthlyBudget + 0.0001) {
+          showStatus(`No permitido: el total asignado superaría el presupuesto del mes (${fmt(monthlyBudget)}). Disponible: ${fmt(Math.max(0, monthlyBudget - assignedOther))}.`, 'error');
+          renderBudgetsTable();
+          return;
+        }
+      }
       try {
         await apiPost({ action: 'setBudget', categoria, presupuesto: num });
         const idx = state.presupuestos.findIndex(p => p.categoria === categoria);
