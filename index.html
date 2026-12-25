@@ -455,7 +455,7 @@
     async function apiGet() {
       const res = await fetch(API_URL, { method: 'GET' });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Error al leer Google Sheets');
+      if (!data.ok) throw new Error(data.error || 'Error al cargar los datos');
       return data;
     }
 
@@ -471,7 +471,7 @@
         body: JSON.stringify(body)
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Error en Google Apps Script');
+      if (!data.ok) throw new Error(data.error || 'Error al guardar los cambios');
       return data;
     }
 
@@ -509,11 +509,11 @@
         }
 
         if (badge) {
-          badge.textContent = 'Google Sheets';
+          badge.textContent = 'En línea';
           badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
         }
         if (currentUser) renderAll();
-        if (notify) showStatus('Datos sincronizados con Google Sheets.', 'ok');
+        if (notify) showStatus('Datos actualizados.', 'ok');
       } catch (err) {
         if (badge) {
           badge.textContent = 'Sin conexión';
@@ -609,7 +609,7 @@
       openModal(
         'Borrar clave de usuario',
         `
-          <p class="text-xs text-slate-500">Borra la contraseña registrada en Google Sheets para que el usuario vuelva a crearla desde el inicio.</p>
+          <p class="text-xs text-slate-500">Borra la contraseña registrada para que el usuario vuelva a crearla desde el inicio.</p>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de usuario</label>
             <input id="resetTargetUserInput" type="text" placeholder="Ej. gustavo" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
@@ -696,7 +696,7 @@
       try {
         await apiPost({ action: 'setMonthlyBudget', monto: val, fechaInicio, fechaFin });
         await syncFromRemote(false);
-        showStatus('Presupuesto y fechas guardados en Google Sheets.', 'ok');
+        showStatus('Presupuesto y fechas guardados.', 'ok');
       } catch (err) {
         showStatus(err.message, 'error');
       }
@@ -1231,7 +1231,7 @@
         await apiPost({ action: 'setBrandConfig', nombre_app, subtitulo });
         closeModal();
         await syncFromRemote(false);
-        showStatus('Nombre e ícono actualizados en Google Sheets.', 'ok');
+        showStatus('Nombre e ícono actualizados.', 'ok');
       } catch (err) {
         showStatus(err.message, 'error');
       }
