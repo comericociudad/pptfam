@@ -310,7 +310,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbw0D4-LL38C3FiWagknt7TWkBhaLFzkqCojs4y1P6TohM2dzJ4rRzfi5N7stujYPI7N/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwRdAz6lXeGI4c4YtLtDadEllRjoRl8SWg6mrqzVx3cdNDgT3KwD3niZEoCWX9Nie2_/exec';
     const SESSION_KEY = 'control_gastos_session_v4';
 
     let state = {
@@ -326,7 +326,7 @@
       subtitulo: 'Gestión de gastos del hogar'
     };
     let currentUser = null;
-    let activeFamilyId = 'FAMILIA_PRINCIPAL';
+    let activeFamilyId = '';
     let availableFamilies = [];
 
     const fmt = (n) => `S/ ${(Number(n) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -418,9 +418,13 @@
 
     // --- CONEXIÓN CON EL SERVIDOR ---
     async function apiPost(payload) {
+      // Un Jefe de Hogar o Integrante SIEMPRE opera sobre su propia familia asignada
+      const targetFamilyId = isPremium()
+        ? (payload.familia_id || activeFamilyId || 'TODAS')
+        : (currentUser?.familia_id || activeFamilyId || '');
       const body = {
         ...payload,
-        familia_id: activeFamilyId || currentUser?.familia_id || 'FAMILIA_PRINCIPAL',
+        familia_id: targetFamilyId,
         authUsuario: currentUser?.usuario || '',
         authPassword: currentUser?.password || ''
       };
@@ -664,7 +668,7 @@
         currentUser = {
           usuario: data.usuario,
           rol: data.rol || 'integrante',
-          familia_id: data.familia_id || 'FAMILIA_PRINCIPAL',
+          familia_id: data.familia_id || '',
           password
         };
         availableFamilies = Array.isArray(data.familias) ? data.familias : [];
@@ -1512,7 +1516,7 @@
       const savedSession = sessionStorage.getItem(SESSION_KEY);
       if (savedSession) {
         currentUser = JSON.parse(savedSession);
-        activeFamilyId = currentUser.rol === 'premium' ? 'FAMILIA_PRINCIPAL' : (currentUser.familia_id || 'FAMILIA_PRINCIPAL');
+        activeFamilyId = currentUser.rol === 'premium' ? 'TODAS' : (currentUser.familia_id || '');
       }
     } catch {}
     updateAuthUI();
