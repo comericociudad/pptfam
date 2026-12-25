@@ -217,7 +217,7 @@
       <form onsubmit="submitCategory(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-base sm:text-lg font-bold text-slate-900">Nueva Categoría</h2>
-          <span id="adminOnlyHint" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Solo Admin</span>
+          <span id="adminOnlyHint" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Todos los usuarios</span>
         </div>
         <div>
           <label for="newCategoryName" class="block text-xs font-semibold text-slate-600 mb-1">Nombre de categoría</label>
@@ -229,7 +229,7 @@
           <input id="newCategoryBudget" type="number" step="0.01" min="0" value="0"
             class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
-        <button type="submit" id="createCategoryBtn" disabled
+        <button type="submit" id="createCategoryBtn"
           class="w-full bg-indigo-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition">
           Crear Categoría
         </button>
@@ -341,7 +341,7 @@
       'Estudios Jenny'
     ];
 
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxVoleEguWlweyY7uoT2qAkG9QoAOqwRPpL5cd-1ZYf2GETyDXpG42sK_qaXiwskAdP/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxVNOHjcMEH74DWFlFVSq3COIyHhGhP3SmCob1Jk7thJ7p5CwrvTYYU_GshTLJpQSIY/exec';
     const SESSION_KEY = 'GASTOS_PROD_SESSION_V1';
 
     let state = {
@@ -655,21 +655,18 @@
         appShell.classList.remove('hidden');
         document.getElementById('activeUserLabel').textContent = currentUser.usuario;
         const badge = document.getElementById('activeRoleBadge');
+        createBtn.disabled = false;
+        adminHint.textContent = 'Todos los usuarios';
+        adminHint.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         if (isAdmin()) {
           badge.textContent = 'admin';
           badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
-          createBtn.disabled = false;
-          adminHint.textContent = 'Habilitado (Admin)';
-          adminHint.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
           monthlySection.classList.remove('hidden');
           changeBrandBtn.classList.remove('hidden');
           resetPassAdminBtn.classList.remove('hidden');
         } else {
           badge.textContent = 'usuario';
           badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
-          createBtn.disabled = true;
-          adminHint.textContent = 'Solo Admin';
-          adminHint.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
           monthlySection.classList.add('hidden');
           changeBrandBtn.classList.add('hidden');
           resetPassAdminBtn.classList.add('hidden');
@@ -1121,8 +1118,8 @@
     // --- CATEGORÍAS & PRESUPUESTOS ---
     async function submitCategory(e) {
       e.preventDefault();
-      if (!isAdmin()) {
-        showStatus('Solo el administrador puede crear categorías.', 'error');
+      if (!currentUser) {
+        showStatus('Inicia sesión para crear categorías.', 'error');
         return;
       }
       const nombre = document.getElementById('newCategoryName').value.trim();
